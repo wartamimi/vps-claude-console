@@ -329,4 +329,7 @@
     <string name="restore_none">Tidak ada chat baru untuk dipulihkan</string>
     <string name="restore_done">%1$d chat dipulihkan</string>
     <string name="chat_login_hint">Claude Code di server belum login. Buka terminal (ikon di atas), ketuk “Jalankan claude”, ketik /login lalu ikuti tautannya. Perintah garis miring tidak berjalan dari kotak chat.</string>
+    <string name="about_last_crash">Crash terakhir</string>
+    <string name="about_last_crash_hint">Hanya disimpan di HP ini. Salin dan kirim ke pengembang bila perlu.</string>
+    <string name="action_copy">Salin</string>
 </resources>

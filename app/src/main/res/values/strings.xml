@@ -330,4 +330,7 @@
     <string name="restore_none">No new chats to restore</string>
     <string name="restore_done">Restored %1$d chats</string>
     <string name="chat_login_hint">Claude Code on the server is not signed in. Open the terminal (icon at the top), tap “Start claude”, type /login and follow the link. Slash commands do not work from the chat box.</string>
+    <string name="about_last_crash">Last crash</string>
+    <string name="about_last_crash_hint">Saved only on this phone. Copy it and send it to the developer if you want.</string>
+    <string name="action_copy">Copy</string>
 </resources>
