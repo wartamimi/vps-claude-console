@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -70,8 +71,9 @@ class ChatViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val loaded = MutableStateFlow(false)
 
-    private val connection = conversation.filterNotNull().map { it.serverId }.distinctUntilChanged()
-        .flatMapLatest { connections.state(it) }
+    // Emits even before (or without) a conversation, so a missing one still reaches NotFound.
+    private val connection = conversation.map { it?.serverId }.distinctUntilChanged()
+        .flatMapLatest { id -> if (id == null) flowOf(ConnectionState.Disconnected) else connections.state(id) }
 
     val state: StateFlow<ChatUiState> = combine(
         conversation,
