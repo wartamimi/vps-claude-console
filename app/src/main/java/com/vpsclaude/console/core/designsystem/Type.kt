@@ -3,6 +3,7 @@ package com.vpsclaude.console.core.designsystem
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -13,12 +14,14 @@ import androidx.compose.ui.unit.sp
 import com.vpsclaude.console.R
 
 /** Host Grotesk and JetBrains Mono, bundled as variable fonts (SIL Open Font License). */
+@OptIn(ExperimentalTextApi::class)
 private fun hostGrotesk(weight: FontWeight) = Font(
     R.font.host_grotesk,
     weight = weight,
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
 
+@OptIn(ExperimentalTextApi::class)
 private fun jetBrainsMono(weight: FontWeight) = Font(
     R.font.jetbrains_mono,
     weight = weight,
