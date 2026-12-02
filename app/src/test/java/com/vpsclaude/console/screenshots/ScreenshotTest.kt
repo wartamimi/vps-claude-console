@@ -73,9 +73,10 @@ class ScreenshotTest(private val mode: ThemeMode) {
     private val outDir = File(System.getProperty("vcc.screenshotDir") ?: "build/screenshots").apply { mkdirs() }
 
     private fun shoot(name: String, content: @Composable () -> Unit) {
+        // A manual clock keeps endless animations and polling loops from blocking idleness.
+        compose.mainClock.autoAdvance = false
         compose.setContent { VccTheme(themeMode = mode) { content() } }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(1_500)
+        repeat(15) { compose.mainClock.advanceTimeBy(100) }
         compose.waitForIdle()
         // Draw the window's views into a software canvas; PixelCopy-based capture is not available here.
         var captured: Bitmap? = null
