@@ -70,6 +70,8 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric screenshot tests render real resources (strings, fonts).
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -131,4 +133,21 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Screenshots of each screen (dark and light) run only with -Pvcc.screenshots, as their own CI step,
+// so a rendering problem in Robolectric never hides the result of the ordinary unit tests.
+tasks.withType<Test>().configureEach {
+    val screenshots = project.hasProperty("vcc.screenshots")
+    if (screenshots) {
+        filter { includeTestsMatching("*ScreenshotTest*") }
+        systemProperty("vcc.screenshotDir", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+        maxHeapSize = "3g"
+    } else {
+        exclude("**/ScreenshotTest*")
+    }
 }

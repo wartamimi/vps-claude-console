@@ -53,7 +53,8 @@ class FakeConnectionRepository : ConnectionRepository {
     override fun disconnect(serverId: Long) = stateMap.update { it + (serverId to ConnectionState.Disconnected) }
     override suspend fun testConnection(serverId: Long) = testResult
     override suspend fun trustHostKey(serverId: Long, challenge: HostKeyChallenge) { trusted += challenge }
-    override suspend fun capabilities(serverId: Long, refresh: Boolean): ServerCapabilities = error("not used")
+    var caps: ServerCapabilities? = null
+    override suspend fun capabilities(serverId: Long, refresh: Boolean): ServerCapabilities = caps ?: error("not used")
     override suspend fun stats(serverId: Long): ServerStats? = null
     override suspend fun runUserCommand(serverId: Long, command: String) = CommandOutput(0, "", "")
     override suspend fun installTmux(serverId: Long) = false
