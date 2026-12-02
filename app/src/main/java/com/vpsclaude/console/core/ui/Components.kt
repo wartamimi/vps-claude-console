@@ -49,6 +49,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -457,4 +458,32 @@ fun <T> ChoiceChips(
             )
         }
     }
+}
+
+/** One-field dialog (rename, new folder, ...) styled like every other dialog in the app. */
+@Composable
+fun InputDialog(
+    title: String,
+    initial: String,
+    label: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    monospace: Boolean = false,
+    errorFor: (String) -> String? = { null },
+) {
+    var value by remember { androidx.compose.runtime.mutableStateOf(initial) }
+    val error = if (value.isEmpty()) null else errorFor(value)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, style = Vcc.type.sectionTitle) },
+        text = { VccTextField(value, { value = it }, label, monospace = monospace, isError = error != null, supporting = error) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(value.trim()); onDismiss() }, enabled = value.isNotBlank() && error == null) {
+                Text(stringResource(R.string.action_save), color = Vcc.colors.accent, style = Vcc.type.bodyStrong)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = Vcc.colors.textSecondary) } },
+        containerColor = Vcc.colors.surfaceRaised,
+        shape = Shapes.panel,
+    )
 }

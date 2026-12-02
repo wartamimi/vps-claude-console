@@ -79,14 +79,9 @@ fun HistoryScreen(onOpen: (String) -> Unit, viewModel: HistoryViewModel = hiltVi
     }
 
     renaming?.let { item ->
-        var title by remember(item) { mutableStateOf(item.conversation.title) }
-        AlertDialog(
-            onDismissRequest = { renaming = null },
-            title = { Text(stringResource(R.string.action_rename)) },
-            text = { VccTextField(title, { title = it }, stringResource(R.string.field_title)) },
-            confirmButton = { TextButton(onClick = { viewModel.rename(item.conversation.id, title); renaming = null }, enabled = title.isNotBlank()) { Text(stringResource(R.string.action_save)) } },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.action_cancel)) } },
-            containerColor = Vcc.colors.surfaceRaised,
+        com.vpsclaude.console.core.ui.InputDialog(
+            title = stringResource(R.string.action_rename), initial = item.conversation.title, label = stringResource(R.string.field_title),
+            onConfirm = { viewModel.rename(item.conversation.id, it) }, onDismiss = { renaming = null },
         )
     }
     deleting?.let { item ->

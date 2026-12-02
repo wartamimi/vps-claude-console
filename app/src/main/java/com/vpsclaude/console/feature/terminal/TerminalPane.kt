@@ -32,6 +32,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -89,10 +93,25 @@ fun TerminalPane(
         }
     }
 
+    // Fit the tmux window to the phone so lines wrap on the server instead of running off the screen.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val codeStyle = Vcc.type.code
+    val charSize = remember(codeStyle) { measurer.measure("M".repeat(10), codeStyle).size }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val inset = with(density) { (Spacing.xs * 2 + Spacing.sm * 2).roundToPx() }
+    var fitted by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     Column(modifier) {
         TerminalOutput(
             state.screen,
-            Modifier.weight(1f).fillMaxWidth().background(Vcc.colors.codeBackground).padding(horizontal = Spacing.xs),
+            Modifier.weight(1f).fillMaxWidth().background(Vcc.colors.codeBackground).padding(horizontal = Spacing.xs)
+                .onSizeChanged { size ->
+                    val cw = charSize.width / 10f
+                    val ch = charSize.height.toFloat()
+                    if (cw <= 0f || ch <= 0f) return@onSizeChanged
+                    val cols = ((size.width - inset) / cw).toInt().coerceIn(20, 500)
+                    val rows = ((size.height - inset) / ch).toInt().coerceIn(5, 300)
+                    if (fitted != cols to rows && enabled) { fitted = cols to rows; viewModel.resize(cols, rows) }
+                },
         )
         state.error?.let {
             Text(it.text(), style = Vcc.type.metadata, color = Vcc.colors.danger, modifier = Modifier.padding(horizontal = Spacing.screenGutter, vertical = Spacing.xxs))

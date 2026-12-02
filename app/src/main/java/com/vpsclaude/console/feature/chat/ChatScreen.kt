@@ -228,15 +228,9 @@ fun ChatScreen(
     }
 
     if (renaming && ready != null) {
-        var title by remember { mutableStateOf(ready.conversation.title) }
-        AlertDialog(
-            onDismissRequest = { renaming = false },
-            title = { Text(stringResource(R.string.action_rename), style = Vcc.type.sectionTitle) },
-            text = { VccTextField(title, { title = it }, stringResource(R.string.field_title)) },
-            confirmButton = { TextButton(onClick = { viewModel.rename(title); renaming = false }, enabled = title.isNotBlank()) { Text(stringResource(R.string.action_save), color = Vcc.colors.accent) } },
-            dismissButton = { TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.action_cancel), color = Vcc.colors.textSecondary) } },
-            containerColor = Vcc.colors.surfaceRaised,
-            shape = Shapes.panel,
+        com.vpsclaude.console.core.ui.InputDialog(
+            title = stringResource(R.string.action_rename), initial = ready.conversation.title, label = stringResource(R.string.field_title),
+            onConfirm = { viewModel.rename(it) }, onDismiss = { renaming = false },
         )
     }
     if (sessionSheet && ready != null) {

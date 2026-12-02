@@ -390,7 +390,14 @@ class ChatEngine @Inject constructor(
                 ),
             )
             if (settings.value.notifyWhenTurnFinishes) {
-                notifier.turnFinished(conv, assembler.result?.isError == true || assembler.result == null, assembler.permissionDenials.isNotEmpty())
+                val all = assembler.messages()
+                notifier.turnFinished(
+                    conv,
+                    failed = assembler.result?.isError == true || assembler.result == null,
+                    needsApproval = assembler.permissionDenials.isNotEmpty(),
+                    summary = all.lastOrNull { it.role == MessageRole.ASSISTANT && it.content.isNotBlank() }?.content?.trim(),
+                    permission = all.firstOrNull { it.role == MessageRole.PERMISSION && it.status == MessageStatus.PENDING },
+                )
             }
         }
     }
