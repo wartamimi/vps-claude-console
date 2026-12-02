@@ -1,6 +1,18 @@
 package com.vpsclaude.console.feature.terminal
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
+import com.vpsclaude.console.core.ui.rememberHaptics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,13 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,6 +49,7 @@ import com.vpsclaude.console.domain.repository.TerminalKey
 
 /** The quick keys asked for by the spec, in the order people reach for them. */
 private val quickKeys: List<Pair<Int, (TerminalViewModel) -> Unit>> = listOf(
+    R.string.key_start_claude to { vm -> vm.run("claude") },
     R.string.key_enter to { vm -> vm.key(TerminalKey.ENTER) },
     R.string.key_esc to { vm -> vm.key(TerminalKey.ESCAPE) },
     R.string.key_ctrl_c to { vm -> vm.key(TerminalKey.CTRL_C) },
@@ -62,6 +71,7 @@ fun TerminalPane(
 ) {
     viewModel.bind(serverId, session)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, enabled) {
         val observer = LifecycleEventObserver { _, e ->
@@ -93,7 +103,7 @@ fun TerminalPane(
         ) {
             quickKeys.forEach { (label, action) ->
                 AssistChip(
-                    onClick = { action(viewModel) },
+                    onClick = { haptics.tick(); action(viewModel) },
                     enabled = enabled,
                     label = { Text(stringResource(label), style = Vcc.type.code) },
                     shape = Shapes.small,
@@ -101,23 +111,30 @@ fun TerminalPane(
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.xxs), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = state.input,
-                onValueChange = viewModel::setInput,
-                modifier = Modifier.weight(1f),
-                enabled = enabled,
-                placeholder = { Text(stringResource(R.string.terminal_input_hint), color = Vcc.colors.textMuted) },
-                textStyle = Vcc.type.code,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Send, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions(onSend = { viewModel.submit() }),
-                shape = Shapes.input,
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Vcc.colors.accent, unfocusedBorderColor = Vcc.colors.border),
-            )
-            IconButton(onClick = viewModel::submit, enabled = enabled) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.action_send_to_terminal), tint = Vcc.colors.accent)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs).clip(Shapes.input)
+                .background(Vcc.colors.surfaceRaised).border(1.dp, Vcc.colors.border, Shapes.input)
+                .padding(start = Spacing.md, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+                if (state.input.isEmpty()) Text(stringResource(R.string.terminal_input_hint), style = Vcc.type.code, color = Vcc.colors.textMuted)
+                BasicTextField(
+                    value = state.input,
+                    onValueChange = viewModel::setInput,
+                    enabled = enabled,
+                    singleLine = true,
+                    textStyle = Vcc.type.code.copy(color = Vcc.colors.textPrimary),
+                    cursorBrush = SolidColor(Vcc.colors.accent),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Send, autoCorrectEnabled = false),
+                    keyboardActions = KeyboardActions(onSend = { haptics.tick(); viewModel.submit() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
+            FilledIconButton(
+                onClick = { haptics.confirm(); viewModel.submit() }, enabled = enabled, modifier = Modifier.size(40.dp), shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = Vcc.colors.accent, contentColor = Vcc.colors.background),
+            ) { Icon(Icons.AutoMirrored.Filled.KeyboardReturn, stringResource(R.string.action_send_to_terminal)) }
         }
     }
 }

@@ -116,6 +116,7 @@ class ConversationRepositoryImpl @Inject constructor(
     override suspend fun clearAll() = conversations.deleteAll()
 
     suspend fun getMessage(id: String): ChatMessage? = messages.get(id)?.toDomain()
+    suspend fun countForServer(serverId: Long): Int = conversations.countForServer(serverId)
     suspend fun conversationsWithActiveTurn(): List<Conversation> = conversations.withActiveTurn().map { it.toDomain() }
 }
 

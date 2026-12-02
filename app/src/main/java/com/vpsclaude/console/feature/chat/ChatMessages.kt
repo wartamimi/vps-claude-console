@@ -52,6 +52,7 @@ import com.vpsclaude.console.core.ui.CodeBlock
 import com.vpsclaude.console.core.ui.MarkdownText
 import com.vpsclaude.console.core.ui.PillButton
 import com.vpsclaude.console.core.ui.PillStyle
+import com.vpsclaude.console.core.ui.TypingDots
 import com.vpsclaude.console.domain.model.ChatMessage
 import com.vpsclaude.console.domain.model.MessageRole
 import com.vpsclaude.console.domain.model.MessageStatus
@@ -131,8 +132,8 @@ private fun AssistantMessage(message: ChatMessage, onCopied: () -> Unit) {
 @Composable
 fun TypingIndicator(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp, color = Vcc.colors.accent)
-        Spacer(Modifier.size(6.dp))
+        TypingDots()
+        Spacer(Modifier.size(Spacing.xs))
         Text(stringResource(R.string.chat_claude_working), style = Vcc.type.metadata, color = Vcc.colors.textMuted)
     }
 }

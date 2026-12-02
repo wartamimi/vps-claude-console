@@ -307,4 +307,26 @@
     <string name="validation_port">Use a port from 1 to 65535</string>
     <string name="validation_required">Required</string>
     <string name="validation_username">Enter a valid Linux user name</string>
+    <string name="action_next">Next</string>
+    <string name="action_open_chat">Open chat</string>
+    <string name="action_skip">Skip</string>
+    <string name="chat_folder_missing">The project folder was not found on the server. Check that it exists, then send again.</string>
+    <string name="history_no_messages_yet">No messages yet</string>
+    <string name="key_start_claude">Start claude</string>
+    <string name="onboarding_welcome_title">Claude Code, on your own server</string>
+    <string name="onboarding_welcome_body">Chat with Claude Code running on your VPS. Work keeps going in tmux even when your phone sleeps.</string>
+    <string name="onboarding_server_title">Prepare the server</string>
+    <string name="onboarding_server_body">Your Ubuntu server needs tmux and Claude Code. Run these once over SSH, then sign in to Claude:</string>
+    <string name="onboarding_security_title">Your keys stay yours</string>
+    <string name="onboarding_security_body">The app only talks to your server. Nothing goes through anyone else.</string>
+    <string name="onboarding_security_point_keys">Keys and passwords are encrypted with the Android Keystore</string>
+    <string name="onboarding_security_point_fingerprint">You confirm the server fingerprint on first connect, and a changed key is blocked</string>
+    <string name="onboarding_security_point_permissions">Claude never runs a tool you have not approved</string>
+    <string name="onboarding_ready_title">Ready</string>
+    <string name="onboarding_ready_body">Add your server, start a session in a project folder, and send your first message.</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="action_restore_chats">Restore chats from server</string>
+    <string name="restore_hint">Chats are kept on the server, so they come back after reinstalling the app.</string>
+    <string name="restore_none">No new chats to restore</string>
+    <string name="restore_done">Restored %1$d chats</string>
 </resources>

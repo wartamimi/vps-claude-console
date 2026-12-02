@@ -38,6 +38,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val toolDetails = booleanPreferencesKey("tool_details")
         val partial = booleanPreferencesKey("partial_text")
         val notify = booleanPreferencesKey("notify_turns")
+        val onboarding = booleanPreferencesKey("onboarding_completed")
     }
 
     override val settings: Flow<AppSettings> = context.settingsStore.data.map { it.toSettings() }
@@ -58,6 +59,7 @@ class SettingsRepositoryImpl @Inject constructor(
             prefs[Keys.toolDetails] = s.showToolDetails
             prefs[Keys.partial] = s.streamPartialText
             prefs[Keys.notify] = s.notifyWhenTurnFinishes
+            prefs[Keys.onboarding] = s.onboardingCompleted
         }
     }
 
@@ -77,6 +79,7 @@ class SettingsRepositoryImpl @Inject constructor(
             showToolDetails = this[Keys.toolDetails] ?: d.showToolDetails,
             streamPartialText = this[Keys.partial] ?: d.streamPartialText,
             notifyWhenTurnFinishes = this[Keys.notify] ?: d.notifyWhenTurnFinishes,
+            onboardingCompleted = this[Keys.onboarding] ?: d.onboardingCompleted,
         )
     }
 

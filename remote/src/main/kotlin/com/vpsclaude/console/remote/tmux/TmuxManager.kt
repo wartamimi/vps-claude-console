@@ -97,10 +97,11 @@ class TmuxManager(
         validateName(session)
         validateName(window)
         val r = conn.exec(
-            "cd ${ShellQuote.quotePath(directory)} && " +
+            "cd ${ShellQuote.quotePath(directory)} 2>/dev/null || { echo NO_DIR; exit 3; }; " +
                 cmd("new-window", "-d", "-t", "=$session", "-n", window, shellCommand),
         )
         if (r.exitCode != 0) {
+            if ("NO_DIR" in r.stdout) throw TmuxException.DirectoryNotFound(directory)
             if (isMissing(r.stderr)) throw TmuxException.NotFound(session)
             throw TmuxException.CommandFailed(r.stderr)
         }

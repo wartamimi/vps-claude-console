@@ -18,4 +18,6 @@ data class AppSettings(
     val showToolDetails: Boolean = false,
     val streamPartialText: Boolean = true,
     val notifyWhenTurnFinishes: Boolean = true,
+    /** Set once the first-launch introduction has been finished or skipped. */
+    val onboardingCompleted: Boolean = false,
 )

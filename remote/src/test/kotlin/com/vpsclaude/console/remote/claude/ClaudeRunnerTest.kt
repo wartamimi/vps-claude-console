@@ -108,6 +108,21 @@ class ClaudeRunnerTest {
         assertTrue(runner.findUnfinishedTurns(session).isEmpty())
     }
 
+    @Test fun `a relative project folder is resolved inside the home folder`() = runBlocking {
+        // Regression: a folder saved as "proj" used to fail with exit 98 because the window was already inside it.
+        val handle = runner.startTurn(TurnRequest(session, "proj", "hello"))
+        withTimeout(20_000) { runner.tail(handle).collect { } }
+        assertEquals(0, runner.status(handle).exitCode)
+        assertEquals("hello", Files.readString(project.resolve("last-prompt.txt")))
+    }
+
+    @Test fun `a missing project folder is reported as such`() = runBlocking {
+        try {
+            runner.startTurn(TurnRequest(session, "/definitely/not/here", "hello"))
+            org.junit.Assert.fail()
+        } catch (e: com.vpsclaude.console.remote.tmux.TmuxException.DirectoryNotFound) { /* expected */ }
+    }
+
     @Test fun `turn in a missing session is refused`() = runBlocking {
         try {
             runner.startTurn(TurnRequest("vcc-missing", project.toString(), "x"))

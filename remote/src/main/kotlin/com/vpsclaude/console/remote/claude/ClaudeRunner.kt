@@ -87,7 +87,10 @@ class ClaudeRunner(
         return buildString {
             appendLine("#!/bin/sh")
             appendLine("# VPS Claude Console: one Claude Code turn. Safe to delete after it finishes.")
-            appendLine("cd ${ShellQuote.quotePath(request.projectDir)} || { echo 98 > ${q(files.exit)}; exit 98; }")
+            // Relative folders (e.g. "proyek") mean "inside the home folder", the same way SFTP resolves them.
+            appendLine("cd \"\$HOME\" && cd ${ShellQuote.quotePath(request.projectDir)} || { echo $EXIT_NO_DIRECTORY > ${q(files.exit)}; exit $EXIT_NO_DIRECTORY; }")
+            // Remembered so the chat can be restored with the right folder after the app is reinstalled.
+            appendLine("pwd > ${q(files.dir + "/project")} 2>/dev/null")
             if (claudeDir.isNotEmpty()) appendLine("PATH=${q(claudeDir)}:\"\$PATH\"; export PATH")
             appendLine("${ShellQuote.join(args)} < ${q(files.prompt)} > ${q(files.output)} 2> ${q(files.errors)}")
             appendLine("code=\$?")
@@ -190,6 +193,9 @@ class ClaudeRunner(
     }
 
     companion object {
+        /** Exit code written when the project folder cannot be entered. */
+        const val EXIT_NO_DIRECTORY = 98
+
         fun newTurnId(now: Long = System.currentTimeMillis()): String =
             "turn-$now-" + (1..4).map { "0123456789abcdef"[java.util.concurrent.ThreadLocalRandom.current().nextInt(16)] }.joinToString("")
     }

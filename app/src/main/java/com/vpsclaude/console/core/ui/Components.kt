@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -142,8 +144,10 @@ fun VccCard(
 ) {
     val c = Vcc.colors
     val border = if (highlighted) BorderStroke(1.dp, c.accent.copy(alpha = 0.55f)) else BorderStroke(1.dp, c.border)
+    val interaction = remember { MutableInteractionSource() }
     Surface(
-        modifier = modifier,
+        modifier = if (onClick != null) modifier.pressScale(interaction, 0.985f) else modifier,
+        interactionSource = interaction,
         shape = Shapes.card,
         color = c.surfaceRaised,
         contentColor = c.textPrimary,
@@ -174,6 +178,9 @@ fun PillButton(
     loading: Boolean = false,
 ) {
     val c = Vcc.colors
+    val interaction = remember { MutableInteractionSource() }
+    val haptics = rememberHaptics()
+    val onClickWithFeedback = { haptics.tick(); onClick() }
     val content: @Composable RowScope.() -> Unit = {
         if (loading) {
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = LocalContentColorFor(style))
@@ -186,21 +193,21 @@ fun PillButton(
     }
     when (style) {
         PillStyle.Primary -> Button(
-            onClick = onClick, enabled = enabled && !loading, shape = Shapes.pill,
-            modifier = modifier.heightIn(min = Spacing.minTouch),
+            onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
+            modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimary, contentColor = c.buttonText),
             contentPadding = PaddingValues(horizontal = 20.dp), content = content,
         )
         PillStyle.Secondary -> OutlinedButton(
-            onClick = onClick, enabled = enabled && !loading, shape = Shapes.pill,
-            modifier = modifier.heightIn(min = Spacing.minTouch),
+            onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
+            modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             border = BorderStroke(1.dp, c.border),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary),
             contentPadding = PaddingValues(horizontal = 20.dp), content = content,
         )
         PillStyle.Danger -> Button(
-            onClick = onClick, enabled = enabled && !loading, shape = Shapes.pill,
-            modifier = modifier.heightIn(min = Spacing.minTouch),
+            onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
+            modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             colors = ButtonDefaults.buttonColors(containerColor = c.danger, contentColor = c.background),
             contentPadding = PaddingValues(horizontal = 20.dp), content = content,
         )
@@ -245,7 +252,8 @@ fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
         val a by t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulseAlpha")
         a
     } else 1f
-    Box(Modifier.size(size).alpha(alpha).clip(CircleShape).background(color))
+    val animated by androidx.compose.animation.animateColorAsState(color, label = "statusDot")
+    Box(Modifier.size(size).alpha(alpha).clip(CircleShape).background(animated))
 }
 
 @Composable

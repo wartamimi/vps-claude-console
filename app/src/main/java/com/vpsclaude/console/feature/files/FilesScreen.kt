@@ -120,7 +120,7 @@ fun FilesScreen(
                         Modifier.padding(horizontal = Spacing.screenGutter), trailing = { Icon(Icons.Outlined.Search, null) })
                     if (state.browser.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.xxs), color = Vcc.colors.accent)
                     state.browser.error?.let { Text(it.text(), color = Vcc.colors.danger, style = Vcc.type.metadata, modifier = Modifier.padding(horizontal = Spacing.screenGutter)) }
-                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
+                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 128.dp)) {
                         if (state.browser.path != "/") item(key = "..") {
                             ListRow("..", icon = Icons.Outlined.ArrowUpward, onClick = viewModel::up, subtitle = stringResource(R.string.action_parent_folder))
                         }
@@ -141,7 +141,7 @@ fun FilesScreen(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(Spacing.md))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = Spacing.md, end = Spacing.md, bottom = 104.dp))
     }
 
     if (newFolder) NameDialog(stringResource(R.string.action_new_folder), "", { viewModel.mkdir(it) }, { newFolder = false })

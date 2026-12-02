@@ -53,8 +53,8 @@ class SettingsViewModel @Inject constructor(
         fun sanitize(s: AppSettings) = s.copy(
             connectTimeoutSeconds = s.connectTimeoutSeconds.coerceIn(5, 120),
             keepAliveSeconds = s.keepAliveSeconds.coerceIn(5, 300),
-            maxReconnectAttempts = s.maxReconnectAttempts.coerceIn(1, 50),
-            codeFontSizeSp = s.codeFontSizeSp.coerceIn(10, 22),
+            maxReconnectAttempts = s.maxReconnectAttempts.coerceIn(1, 30),
+            codeFontSizeSp = s.codeFontSizeSp.coerceIn(10, 20),
         )
     }
 }

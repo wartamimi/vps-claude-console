@@ -82,6 +82,12 @@ interface ClaudeChatRepository {
     suspend fun approve(permissionMessageId: String)
     suspend fun reject(permissionMessageId: String)
 
+    /**
+     * Rebuilds chats from the turn files kept on the server (after a reinstall, for example).
+     * Chats already on the phone are left alone. Returns how many chats were added.
+     */
+    suspend fun restoreFromServer(serverId: Long): Int
+
     /** Conversation ids with a turn currently being followed. */
     fun activeTurns(): Flow<Set<String>>
 }

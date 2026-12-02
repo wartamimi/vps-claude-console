@@ -10,6 +10,7 @@ import com.vpsclaude.console.domain.model.HostKeyChallenge
 import com.vpsclaude.console.domain.model.ServerCapabilities
 import com.vpsclaude.console.domain.model.ServerProfile
 import com.vpsclaude.console.domain.model.ServerStats
+import com.vpsclaude.console.domain.repository.ClaudeChatRepository
 import com.vpsclaude.console.domain.repository.CommandOutput
 import com.vpsclaude.console.domain.repository.ConnectionRepository
 import com.vpsclaude.console.domain.repository.ServerRepository
@@ -40,6 +41,7 @@ data class ServerDetailUiState(
     val running: Boolean = false,
     val lastOutput: CommandOutput? = null,
     val installingTmux: Boolean = false,
+    val restoring: Boolean = false,
 )
 
 @HiltViewModel
@@ -47,6 +49,7 @@ class ServerDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val servers: ServerRepository,
     private val connections: ConnectionRepository,
+    private val chat: ClaudeChatRepository,
 ) : ViewModel() {
     val serverId: Long = checkNotNull(savedStateHandle.get<Long>("serverId"))
 
@@ -105,6 +108,24 @@ class ServerDetailViewModel @Inject constructor(
                 if (e is CancellationException) throw e
                 _state.update { it.copy(probing = false, capabilitiesError = UiMessage.of(e)) }
             }
+    }
+
+    /** Brings back chats whose files are still on the server (after reinstalling the app). */
+    fun restoreChats() {
+        if (_state.value.restoring) return
+        _state.update { it.copy(restoring = true) }
+        viewModelScope.launch {
+            try {
+                val n = chat.restoreFromServer(serverId)
+                _messages.send(if (n == 0) UiMessage(R.string.restore_none) else UiMessage(R.string.restore_done, listOf(n)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _messages.send(UiMessage.of(e))
+            } finally {
+                _state.update { it.copy(restoring = false) }
+            }
+        }
     }
 
     fun setCommand(text: String) = _state.update { it.copy(command = text) }

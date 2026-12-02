@@ -111,6 +111,9 @@ class FakeChatRepository(private val conversations: FakeConversationRepository) 
     override suspend fun cancel(conversationId: String) { cancelled++ }
     override suspend fun approve(permissionMessageId: String) { approved += permissionMessageId }
     override suspend fun reject(permissionMessageId: String) { rejected += permissionMessageId }
+    var restoreResult = 0
+    val restored = mutableListOf<Long>()
+    override suspend fun restoreFromServer(serverId: Long): Int { restored += serverId; return restoreResult }
     override fun activeTurns() = active
 }
 

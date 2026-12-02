@@ -122,6 +122,11 @@ fun ServerDetailScreen(
                             PillButton(stringResource(R.string.tab_sessions), { onOpenSessions(viewModel.serverId) }, Modifier.weight(1f), style = PillStyle.Secondary)
                             PillButton(stringResource(R.string.tab_files), { onOpenFiles(viewModel.serverId) }, Modifier.weight(1f), style = PillStyle.Secondary)
                         }
+                        PillButton(
+                            stringResource(R.string.action_restore_chats), viewModel::restoreChats,
+                            Modifier.fillMaxWidth().padding(top = Spacing.xs), style = PillStyle.Secondary, loading = state.restoring,
+                        )
+                        Text(stringResource(R.string.restore_hint), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = Spacing.xxs))
                     }
                 }
 

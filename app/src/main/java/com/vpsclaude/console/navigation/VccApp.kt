@@ -1,5 +1,44 @@
 package com.vpsclaude.console.navigation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.Spacing
+import com.vpsclaude.console.core.ui.pressScale
+import com.vpsclaude.console.core.ui.rememberHaptics
+import com.vpsclaude.console.feature.onboarding.OnboardingScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,13 +54,9 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,12 +108,30 @@ private fun NavHostController.switchTab(route: Any) = navigate(route) {
 }
 
 @Composable
-fun VccApp(openConversationId: String?, onConversationOpened: () -> Unit) {
+fun VccApp(
+    openConversationId: String?,
+    onConversationOpened: () -> Unit,
+    showOnboarding: Boolean,
+    onOnboardingDone: () -> Unit,
+) {
+    AnimatedContent(
+        targetState = showOnboarding,
+        transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(250)) },
+        label = "onboarding",
+    ) { onboarding ->
+        if (onboarding) OnboardingScreen(onDone = onOnboardingDone)
+        else MainShell(openConversationId, onConversationOpened)
+    }
+}
+
+@Composable
+private fun MainShell(openConversationId: String?, onConversationOpened: () -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     val onTab = Tab.entries.any { destination.isTab(it) }
     val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val haptics = rememberHaptics()
 
     // Opening a conversation from a notification.
     LaunchedEffect(openConversationId) {
@@ -88,37 +141,14 @@ fun VccApp(openConversationId: String?, onConversationOpened: () -> Unit) {
         }
     }
 
-    Scaffold(
-        containerColor = Vcc.colors.background,
-        bottomBar = {
-            if (onTab && !wide) {
-                NavigationBar(containerColor = Vcc.colors.surface, contentColor = Vcc.colors.textSecondary) {
-                    Tab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = destination.isTab(tab),
-                            onClick = { nav.switchTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.label), style = Vcc.type.metadata) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Vcc.colors.textPrimary, selectedTextColor = Vcc.colors.textPrimary,
-                                indicatorColor = Vcc.colors.accentGlow,
-                                unselectedIconColor = Vcc.colors.textMuted, unselectedTextColor = Vcc.colors.textMuted,
-                            ),
-                        )
-                    }
-                }
-            }
-        },
-        // Full-screen pages manage their own insets through their Scaffold.
-        contentWindowInsets = WindowInsets(0),
-    ) { padding ->
+    Box(Modifier.fillMaxSize().background(Vcc.colors.background)) {
         Row(Modifier.fillMaxSize()) {
             if (onTab && wide) {
                 NavigationRail(containerColor = Vcc.colors.surface, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                     Tab.entries.forEach { tab ->
                         NavigationRailItem(
                             selected = destination.isTab(tab),
-                            onClick = { nav.switchTab(tab.route) },
+                            onClick = { haptics.tick(); nav.switchTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(stringResource(tab.label), style = Vcc.type.metadata) },
                             colors = NavigationRailItemDefaults.colors(
@@ -131,11 +161,74 @@ fun VccApp(openConversationId: String?, onConversationOpened: () -> Unit) {
             }
             Box(
                 Modifier.weight(1f).fillMaxSize()
-                    // Tabs: below the status bar and above the bottom bar. Full-screen pages handle their own insets.
-                    .then(if (onTab && !wide) Modifier.padding(padding).windowInsetsPadding(WindowInsets.statusBars) else Modifier)
+                    // Tabs sit below the status bar; the pill bar floats over their bottom padding.
+                    // Full-screen pages handle their own insets.
+                    .then(if (onTab && !wide) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
                     .then(if (onTab && wide) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier),
             ) {
                 VccNavHost(nav)
+            }
+        }
+        AnimatedVisibility(
+            visible = onTab && !wide,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            PillNavigationBar(
+                selected = Tab.entries.firstOrNull { destination.isTab(it) },
+                onSelect = { tab -> haptics.tick(); nav.switchTab(tab.route) },
+            )
+        }
+    }
+}
+
+/** Floating pill: icons only, the selected tab grows to show its label. */
+@Composable
+private fun PillNavigationBar(selected: Tab?, onSelect: (Tab) -> Unit) {
+    val c = Vcc.colors
+    Box(
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = Shapes.pill,
+            color = c.surfaceRaised,
+            border = BorderStroke(1.dp, c.border),
+            shadowElevation = 12.dp,
+            tonalElevation = 0.dp,
+        ) {
+            Row(Modifier.padding(6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Tab.entries.forEach { tab ->
+                    val isSelected = tab == selected
+                    val bg by animateColorAsState(if (isSelected) c.accentGlow else Color.Transparent, tween(250), label = "pillBg")
+                    val fg by animateColorAsState(if (isSelected) c.textPrimary else c.textMuted, tween(250), label = "pillFg")
+                    val interaction = remember { MutableInteractionSource() }
+                    Row(
+                        Modifier
+                            .pressScale(interaction, 0.92f)
+                            .clip(Shapes.pill)
+                            .background(bg)
+                            .selectable(
+                                selected = isSelected,
+                                onClick = { if (!isSelected) onSelect(tab) },
+                                role = Role.Tab,
+                                interactionSource = interaction,
+                                indication = ripple(),
+                            )
+                            .heightIn(min = 48.dp)
+                            .animateContentSize(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow))
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val label = stringResource(tab.label)
+                        Icon(tab.icon, contentDescription = if (isSelected) null else label, tint = fg, modifier = Modifier.size(22.dp))
+                        if (isSelected) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(label, style = Vcc.type.label, color = fg, maxLines = 1)
+                        }
+                    }
+                }
             }
         }
     }
@@ -143,7 +236,14 @@ fun VccApp(openConversationId: String?, onConversationOpened: () -> Unit) {
 
 @Composable
 private fun VccNavHost(nav: NavHostController) {
-    NavHost(nav, startDestination = ServersRoute) {
+    NavHost(
+        nav,
+        startDestination = ServersRoute,
+        enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 } },
+        exitTransition = { fadeOut(tween(180)) },
+        popEnterTransition = { fadeIn(tween(220)) },
+        popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(240)) { it / 12 } },
+    ) {
         composable<ServersRoute> {
             ServersScreen(
                 onAddServer = { nav.navigate(ServerEditRoute()) },

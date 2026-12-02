@@ -94,14 +94,14 @@ fun ServersScreen(
                 )
             }
             is ServersUiState.Success -> LazyColumn(
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = PaddingValues(bottom = 128.dp),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 item { Header(s, onAddServer) }
                 items(s.servers, key = { it.profile.id }) { item ->
                     ServerCard(
                         item = item,
-                        modifier = Modifier.padding(horizontal = Spacing.screenGutter),
+                        modifier = Modifier.animateItem().padding(horizontal = Spacing.screenGutter),
                         onOpen = { onOpenServer(item.profile.id) },
                         onConnect = {
                             when (item.state) {
@@ -118,7 +118,7 @@ fun ServersScreen(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(Spacing.md))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = Spacing.md, end = Spacing.md, bottom = 104.dp))
     }
 
     pendingDelete?.let { item ->

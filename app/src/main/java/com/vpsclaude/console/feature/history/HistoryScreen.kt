@@ -67,11 +67,11 @@ fun HistoryScreen(onOpen: (String) -> Unit, viewModel: HistoryViewModel = hiltVi
                 is HistoryUiState.Empty -> if (s.searching) EmptyState(Icons.Outlined.SearchOff, stringResource(R.string.no_matches), stringResource(R.string.history_no_matches_body))
                 else EmptyState(Icons.Outlined.History, stringResource(R.string.history_empty_title), stringResource(R.string.history_empty_body))
                 is HistoryUiState.Success -> LazyColumn(
-                    contentPadding = PaddingValues(Spacing.screenGutter, Spacing.sm, Spacing.screenGutter, 96.dp),
+                    contentPadding = PaddingValues(Spacing.screenGutter, Spacing.sm, Spacing.screenGutter, 128.dp),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     items(s.items, key = { it.conversation.id }) { item ->
-                        HistoryCard(item, { onOpen(item.conversation.id) }, { renaming = item }, { deleting = item })
+                        Box(Modifier.animateItem()) { HistoryCard(item, { onOpen(item.conversation.id) }, { renaming = item }, { deleting = item }) }
                     }
                 }
             }
@@ -118,13 +118,16 @@ private fun HistoryCard(item: ConversationSummary, onOpen: () -> Unit, onRename:
                 }
             }
         }
-        item.lastMessagePreview?.let {
-            Text(it, style = Vcc.type.body, color = Vcc.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Spacing.xs))
-        }
+        Text(
+            item.lastMessagePreview ?: stringResource(R.string.history_no_messages_yet),
+            style = Vcc.type.body,
+            color = if (item.lastMessagePreview != null) Vcc.colors.textSecondary else Vcc.colors.textMuted,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Spacing.xs),
+        )
         Row(Modifier.padding(top = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
             if (c.activeTurnId != null) Tag(stringResource(R.string.tag_running), color = Vcc.colors.accent)
             if (c.mode == ChatMode.TERMINAL) Tag(stringResource(R.string.tag_terminal))
-            Tag(stringResource(R.string.tag_messages, item.messageCount))
+            if (item.messageCount > 0) Tag(stringResource(R.string.tag_messages, item.messageCount))
             Box(Modifier.weight(1f))
             Formatting.relativeTime(c.updatedAt)?.let { Text(it, style = Vcc.type.metadata, color = Vcc.colors.textMuted) }
         }
