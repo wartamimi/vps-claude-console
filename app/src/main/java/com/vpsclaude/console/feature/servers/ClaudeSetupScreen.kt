@@ -43,6 +43,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.designsystem.Vcc
 import com.vpsclaude.console.core.ui.AppTopBar
@@ -98,7 +99,7 @@ fun ClaudeSetupScreen(onBack: () -> Unit, onOpenTerminal: (() -> Unit)? = null, 
                     val installed = claude?.installed == true
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (installed) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline, null,
-                            tint = if (installed) Vcc.colors.success else Vcc.colors.warning, modifier = Modifier.size(22.dp))
+                            tint = if (installed) Vcc.colors.success else Vcc.colors.warning, modifier = Modifier.size(IconSize.lg))
                         Spacer(Modifier.size(Spacing.sm))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(if (installed) R.string.claude_installed else R.string.claude_not_installed), style = Vcc.type.bodyStrong, color = Vcc.colors.textPrimary)
@@ -198,7 +199,7 @@ private fun LoginDialog(state: ClaudeLoginState, onSubmit: (String) -> Unit, onC
                         VccTextField(code, { code = it }, stringResource(R.string.field_login_code), monospace = true)
                     }
                     ClaudeLoginState.Verifying -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Vcc.colors.accent)
+                        CircularProgressIndicator(Modifier.size(IconSize.md), strokeWidth = 2.dp, color = Vcc.colors.accent)
                         Spacer(Modifier.size(Spacing.sm))
                         Text(stringResource(R.string.login_verifying), style = Vcc.type.body)
                     }
@@ -207,7 +208,7 @@ private fun LoginDialog(state: ClaudeLoginState, onSubmit: (String) -> Unit, onC
                         Text(stringResource(R.string.login_failed), style = Vcc.type.body, color = Vcc.colors.textSecondary)
                         if (state.screen.isNotBlank()) {
                             SelectionContainer {
-                                Text(state.screen.takeLast(600), style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize),
+                                Text(state.screen.takeLast(600), style = Vcc.type.codeSmall,
                                     color = Vcc.colors.textMuted, modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxs))
                             }
                         }

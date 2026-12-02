@@ -42,6 +42,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.designsystem.JetBrainsMono
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Shapes
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.designsystem.Vcc
@@ -113,7 +114,7 @@ fun CodeBlock(code: String, language: String?, modifier: Modifier = Modifier, co
         Row(Modifier.fillMaxWidth().padding(start = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
             Text(language ?: stringResource(R.string.code_label), style = Vcc.type.metadata, color = colors.textMuted, modifier = Modifier.weight(1f))
             IconButton(onClick = { clipboard.setText(AnnotatedString(code)) }) {
-                Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.action_copy_code), tint = colors.textMuted, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.action_copy_code), tint = colors.textMuted, modifier = Modifier.size(IconSize.md))
             }
         }
         SelectionContainer {

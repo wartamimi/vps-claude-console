@@ -8,7 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddComment
@@ -44,7 +44,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import com.vpsclaude.console.core.ui.rememberHaptics
@@ -68,7 +68,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.MoreVert
@@ -105,6 +105,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.common.UserMessages
 import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.designsystem.Vcc
 import com.vpsclaude.console.core.ui.ConnectionStatus
@@ -265,7 +266,7 @@ private fun ChatTopBar(
         Modifier.fillMaxWidth().background(c.background).statusBarsPadding().heightIn(min = 64.dp).padding(end = Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back), tint = c.textPrimary) }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), tint = c.textPrimary) }
         Column(
             Modifier.weight(1f).clip(Shapes.small).clickable(enabled = ready != null, onClickLabel = stringResource(R.string.session_settings), onClick = onOpenSettings)
                 .padding(horizontal = Spacing.xs, vertical = Spacing.xxs),
@@ -273,7 +274,7 @@ private fun ChatTopBar(
             Text(ready?.conversation?.title.orEmpty(), style = Vcc.type.cardTitle, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (ready != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 ConnectionStatus(ready.connection, compact = true)
-                Spacer(Modifier.size(6.dp))
+                Spacer(Modifier.size(Spacing.xs))
                 Text(
                     listOf(ready.serverName, ready.conversation.projectPath).filter { it.isNotBlank() }.joinToString("  ·  "),
                     style = Vcc.type.metadata, color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -305,7 +306,7 @@ private fun ChatTopBar(
 private fun MenuRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(stringResource(label), style = Vcc.type.body, color = Vcc.colors.textPrimary) },
-        leadingIcon = { Icon(icon, null, tint = Vcc.colors.textSecondary, modifier = Modifier.size(20.dp)) },
+        leadingIcon = { Icon(icon, null, tint = Vcc.colors.textSecondary, modifier = Modifier.size(IconSize.md)) },
         onClick = onClick,
     )
 }
@@ -325,11 +326,11 @@ private fun ChatInfoBar(s: ChatUiState.Ready, onClick: () -> Unit) {
         items.forEach { (icon, text) ->
             Row(
                 Modifier.clip(Shapes.pill).border(1.dp, Vcc.colors.border, Shapes.pill).clickable(onClick = onClick)
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = Spacing.sm, vertical = Spacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(icon, null, Modifier.size(14.dp), tint = Vcc.colors.textMuted)
-                Spacer(Modifier.size(5.dp))
+                Icon(icon, null, Modifier.size(IconSize.sm), tint = Vcc.colors.textMuted)
+                Spacer(Modifier.size(Spacing.xxs))
                 Text(text, style = Vcc.type.metadata, color = Vcc.colors.textSecondary, maxLines = 1)
             }
         }
@@ -387,7 +388,7 @@ private fun SessionSettingsSheet(
             if (conv.allowedTools.isNotEmpty()) {
                 Text(stringResource(R.string.allowed_for_chat), style = Vcc.type.label, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = Spacing.xs))
                 conv.allowedTools.forEach {
-                    Text(it, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textSecondary,
+                    Text(it, style = Vcc.type.codeSmall, color = Vcc.colors.textSecondary,
                         modifier = Modifier.fillMaxWidth().clip(Shapes.small).background(Vcc.colors.codeBackground).padding(Spacing.xs))
                 }
                 PillButton(stringResource(R.string.action_clear_allowed), onClearAllowed, style = PillStyle.Secondary)
@@ -423,7 +424,7 @@ private fun ProjectFilePicker(viewModel: ChatViewModel, onPick: (String) -> Unit
                     Text(stringResource(R.string.pick_project_file), style = Vcc.type.sectionTitle, color = Vcc.colors.textPrimary)
                     val r = root
                     val shown = if (r != null && path != null) path!!.removePrefix(r).ifEmpty { "/" } else ""
-                    Text(shown, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textMuted, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+                    Text(shown, style = Vcc.type.codeSmall, color = Vcc.colors.textMuted, maxLines = 1, overflow = TextOverflow.StartEllipsis)
                 }
                 if (path != null && path != root) {
                     TextButton(onClick = { path = path!!.substringBeforeLast('/').ifEmpty { "/" } }) { Text(stringResource(R.string.action_up), color = Vcc.colors.accent) }
@@ -591,12 +592,12 @@ private fun Composer(
         }
         Row(
             Modifier.fillMaxWidth().clip(Shapes.input).background(c.surfaceRaised).border(1.dp, c.border, Shapes.input)
-                .padding(start = 4.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = Spacing.xxs, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs),
             verticalAlignment = Alignment.Bottom,
         ) {
             Box {
                 IconButton(onClick = { attachMenu = true }, enabled = !uploading, modifier = Modifier.size(44.dp)) {
-                    if (uploading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.accent)
+                    if (uploading) CircularProgressIndicator(Modifier.size(IconSize.md), strokeWidth = 2.dp, color = c.accent)
                     else Icon(Icons.Outlined.Add, stringResource(R.string.action_attach), tint = c.textSecondary)
                 }
                 DropdownMenu(attachMenu, { attachMenu = false }, containerColor = c.surfaceRaised, shape = Shapes.card) {
@@ -604,7 +605,7 @@ private fun Composer(
                     MenuRow(Icons.Outlined.AlternateEmail, R.string.pick_project_file) { attachMenu = false; onPickProjectFile() }
                 }
             }
-            Box(Modifier.weight(1f).heightIn(min = 44.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.weight(1f).heightIn(min = 44.dp).padding(vertical = Spacing.sm), contentAlignment = Alignment.CenterStart) {
                 if (text.isEmpty()) Text(stringResource(R.string.chat_input_hint), style = Vcc.type.body, color = c.textMuted)
                 BasicTextField(
                     value = text,
@@ -625,7 +626,7 @@ private fun Composer(
                     FilledIconButton(
                         onClick = onStop, modifier = Modifier.size(44.dp), shape = CircleShape,
                         colors = IconButtonDefaults.filledIconButtonColors(containerColor = c.danger, contentColor = c.background),
-                    ) { Icon(Icons.Filled.Stop, stringResource(R.string.action_stop)) }
+                    ) { Icon(Icons.Outlined.Stop, stringResource(R.string.action_stop)) }
                 } else {
                     val enabled = canSend && text.isNotBlank() && text != "/"
                     FilledIconButton(
@@ -634,7 +635,7 @@ private fun Composer(
                             containerColor = c.accent, contentColor = c.background,
                             disabledContainerColor = c.border, disabledContentColor = c.textMuted,
                         ),
-                    ) { Icon(Icons.Filled.ArrowUpward, stringResource(R.string.action_send)) }
+                    ) { Icon(Icons.Outlined.ArrowUpward, stringResource(R.string.action_send)) }
                 }
             }
         }
@@ -647,7 +648,7 @@ private fun SlashRow(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(20.dp), tint = Vcc.colors.textSecondary)
+        Icon(icon, null, Modifier.size(IconSize.md), tint = Vcc.colors.textSecondary)
         Spacer(Modifier.size(Spacing.sm))
         Text(stringResource(label), style = Vcc.type.body, color = Vcc.colors.textPrimary)
     }

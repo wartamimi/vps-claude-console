@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.designsystem.Vcc
 import kotlinx.serialization.json.Json
@@ -128,7 +129,7 @@ fun DiffView(lines: List<DiffLine>, modifier: Modifier = Modifier, maxLines: Int
                     }
                     Row(Modifier.background(bg).padding(horizontal = Spacing.xs)) {
                         Text(sign, style = Vcc.type.code, color = fg)
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(Spacing.xs))
                         Text(l.text, style = Vcc.type.code, color = if (l.kind == DiffKind.SAME) Vcc.colors.textSecondary else Vcc.colors.textPrimary, softWrap = false)
                     }
                 }
@@ -146,13 +147,13 @@ fun DiffView(lines: List<DiffLine>, modifier: Modifier = Modifier, maxLines: Int
 fun TodoView(items: List<TodoItem>, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         items.forEach { t ->
-            Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.padding(vertical = Spacing.xxs), verticalAlignment = Alignment.Top) {
                 val (icon, tint) = when (t.status) {
                     "completed" -> Icons.Outlined.CheckCircle to Vcc.colors.success
                     "in_progress" -> Icons.Outlined.Sync to Vcc.colors.accent
                     else -> Icons.Outlined.RadioButtonUnchecked to Vcc.colors.textMuted
                 }
-                Icon(icon, null, Modifier.size(18.dp).padding(top = 1.dp), tint = tint)
+                Icon(icon, null, Modifier.size(IconSize.md).padding(top = 1.dp), tint = tint)
                 Spacer(Modifier.width(Spacing.xs))
                 Text(
                     t.text, style = Vcc.type.body,

@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.common.UserMessages
 import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.designsystem.Vcc
 import com.vpsclaude.console.domain.model.ConnectionState
@@ -94,7 +95,7 @@ fun AppTopBar(
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
                 }
             }
         },
@@ -189,7 +190,7 @@ fun PillButton(
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = LocalContentColorFor(style))
             Spacer(Modifier.width(Spacing.xs))
         } else if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(IconSize.md))
             Spacer(Modifier.width(Spacing.xs))
         }
         Text(text, style = Vcc.type.label.copy(fontSize = Vcc.type.body.fontSize))
@@ -199,20 +200,20 @@ fun PillButton(
             onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
             modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimary, contentColor = c.buttonText),
-            contentPadding = PaddingValues(horizontal = 20.dp), content = content,
+            contentPadding = PaddingValues(horizontal = Spacing.lg), content = content,
         )
         PillStyle.Secondary -> OutlinedButton(
             onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
             modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             border = BorderStroke(1.dp, c.border),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary),
-            contentPadding = PaddingValues(horizontal = 20.dp), content = content,
+            contentPadding = PaddingValues(horizontal = Spacing.lg), content = content,
         )
         PillStyle.Danger -> Button(
             onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
             modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             colors = ButtonDefaults.buttonColors(containerColor = c.danger, contentColor = c.background),
-            contentPadding = PaddingValues(horizontal = 20.dp), content = content,
+            contentPadding = PaddingValues(horizontal = Spacing.lg), content = content,
         )
     }
 }
@@ -239,7 +240,7 @@ fun ConnectionStatus(state: ConnectionState, modifier: Modifier = Modifier, comp
     Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         StatusDot(color = color, pulsing = state.isBusy)
         if (!compact) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Spacing.xs))
             Text(
                 if (state is ConnectionState.Reconnecting) "$label ${state.attempt}/${state.maxAttempts}" else label,
                 style = Vcc.type.metadata, color = c.textSecondary,
@@ -402,7 +403,7 @@ fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = Vcc.colors.textSecondary, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = Vcc.colors.textSecondary, modifier = Modifier.size(IconSize.lg))
             Spacer(Modifier.width(Spacing.md))
         }
         Column(Modifier.weight(1f)) {
@@ -454,7 +455,7 @@ fun <T> ChoiceChips(
                     .border(1.dp, if (on) Vcc.colors.accent.copy(alpha = 0.6f) else Vcc.colors.border, Shapes.pill)
                     .clickable(role = Role.RadioButton) { if (!on) { haptics.tick(); onSelect(value) } }
                     .heightIn(min = 40.dp)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
             )
         }
     }

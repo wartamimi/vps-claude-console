@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.designsystem.Vcc
 import com.vpsclaude.console.core.ui.CodeBlock
@@ -113,7 +114,7 @@ private fun UserBubble(message: ChatMessage, onRetry: (ChatMessage) -> Unit, onC
         Box(
             Modifier.widthIn(max = 560.dp).clip(Shapes.bubble).background(Vcc.colors.accent.copy(alpha = if (Vcc.colors.isDark) 0.16f else 0.12f))
                 .border(1.dp, Vcc.colors.accent.copy(alpha = 0.28f), Shapes.bubble)
-                .then(copyOnLongPress(message.content, onCopied)).padding(horizontal = 14.dp, vertical = 10.dp),
+                .then(copyOnLongPress(message.content, onCopied)).padding(horizontal = Spacing.md, vertical = Spacing.sm),
         ) { Text(message.content, style = Vcc.type.body, color = Vcc.colors.textPrimary) }
         when (message.status) {
             MessageStatus.PENDING -> Text(stringResource(R.string.chat_sending), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = 2.dp))
@@ -150,7 +151,7 @@ private fun AssistantMessage(message: ChatMessage, onCopied: () -> Unit) {
 fun ClaudeMark(modifier: Modifier = Modifier) {
     Box(modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Vcc.colors.accent.copy(alpha = 0.16f)),
         contentAlignment = Alignment.Center) {
-        Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(14.dp), tint = Vcc.colors.accent)
+        Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(IconSize.sm), tint = Vcc.colors.accent)
     }
 }
 
@@ -181,12 +182,12 @@ private fun ToolCard(message: ChatMessage, showDetailsByDefault: Boolean) {
             Spacer(Modifier.size(Spacing.xs))
             Text(message.toolName ?: stringResource(R.string.chat_tool), style = Vcc.type.label, color = Vcc.colors.textPrimary)
             Spacer(Modifier.size(Spacing.xs))
-            Text(summary, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textMuted,
+            Text(summary, style = Vcc.type.codeSmall, color = Vcc.colors.textMuted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (running) CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp, color = Vcc.colors.accent)
             else if (message.isError) Icon(Icons.Outlined.Close, stringResource(R.string.chat_tool_failed), Modifier.size(16.dp), tint = Vcc.colors.danger)
             else if (message.toolResult != null) Icon(Icons.Outlined.Check, stringResource(R.string.chat_tool_done), Modifier.size(16.dp), tint = Vcc.colors.success)
-            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(18.dp), tint = Vcc.colors.textMuted)
+            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(IconSize.md), tint = Vcc.colors.textMuted)
         }
         val diff = remember(message.toolInput) { fileDiff(message.toolName, message.toolInput) }
         val todoList = remember(message.toolInput) { todos(message.toolName, message.toolInput) }
@@ -196,9 +197,9 @@ private fun ToolCard(message: ChatMessage, showDetailsByDefault: Boolean) {
                 val plus = diff.count { it.kind == DiffKind.ADDED }
                 val minus = diff.count { it.kind == DiffKind.REMOVED }
                 Row(Modifier.padding(top = 2.dp, start = 24.dp)) {
-                    Text("+$plus", style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.success)
+                    Text("+$plus", style = Vcc.type.codeSmall, color = Vcc.colors.success)
                     Spacer(Modifier.size(Spacing.xs))
-                    Text("−$minus", style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.danger)
+                    Text("−$minus", style = Vcc.type.codeSmall, color = Vcc.colors.danger)
                 }
             }
         }
@@ -230,13 +231,13 @@ private fun PermissionCard(message: ChatMessage, onApprove: (ChatMessage, Boolea
             .background(Vcc.colors.surfaceRaised).padding(Spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Shield, null, Modifier.size(20.dp), tint = if (pending) Vcc.colors.warning else Vcc.colors.textMuted)
+            Icon(Icons.Outlined.Shield, null, Modifier.size(IconSize.md), tint = if (pending) Vcc.colors.warning else Vcc.colors.textMuted)
             Spacer(Modifier.size(Spacing.xs))
             Text(stringResource(R.string.permission_title, tool), style = Vcc.type.cardTitle)
         }
         val diff = remember(message.toolInput) { fileDiff(message.toolName, message.toolInput) }
         if (diff != null) {
-            if (detail.isNotEmpty()) Text(detail, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textSecondary,
+            if (detail.isNotEmpty()) Text(detail, style = Vcc.type.codeSmall, color = Vcc.colors.textSecondary,
                 modifier = Modifier.padding(top = Spacing.xs))
             DiffView(diff, Modifier.padding(top = Spacing.xs), maxLines = 24)
         } else if (detail.isNotEmpty()) {
@@ -282,10 +283,10 @@ private fun ErrorNote(message: ChatMessage, onFixSignIn: (() -> Unit)?) {
         Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter).clip(Shapes.small)
             .background(Vcc.colors.danger.copy(alpha = 0.10f)).padding(Spacing.sm),
     ) {
-        Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(18.dp), tint = Vcc.colors.danger)
+        Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(IconSize.md), tint = Vcc.colors.danger)
         Spacer(Modifier.size(Spacing.xs))
         Column {
-            Text(if (res != null) stringResource(res) else message.content, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize),
+            Text(if (res != null) stringResource(res) else message.content, style = Vcc.type.codeSmall,
                 color = Vcc.colors.textPrimary, maxLines = 12, overflow = TextOverflow.Ellipsis)
             if (needsLogin(message.content)) {
                 Spacer(Modifier.size(Spacing.xxs))

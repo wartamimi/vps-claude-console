@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Terminal
@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.common.Formatting
 import com.vpsclaude.console.core.designsystem.Spacing
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Vcc
 import com.vpsclaude.console.core.ui.ConfirmDialog
 import com.vpsclaude.console.core.ui.ConnectionStatus
@@ -161,7 +162,7 @@ private fun Header(state: ServersUiState.Success?, onAdd: () -> Unit) {
             Box(
                 Modifier.size(32.dp).clip(CircleShape).background(Vcc.colors.accentGlow),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Terminal, contentDescription = null, tint = Vcc.colors.accent, modifier = Modifier.size(18.dp)) }
+            ) { Icon(Icons.Outlined.Terminal, contentDescription = null, tint = Vcc.colors.accent, modifier = Modifier.size(IconSize.md)) }
             Spacer(Modifier.width(Spacing.xs))
             Text(stringResource(R.string.app_name), style = Vcc.type.label, color = Vcc.colors.textSecondary)
         }
@@ -173,7 +174,7 @@ private fun Header(state: ServersUiState.Success?, onAdd: () -> Unit) {
                 onClick = onAdd,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Vcc.colors.buttonPrimary, contentColor = Vcc.colors.buttonText),
                 modifier = Modifier.size(48.dp),
-            ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_add_server)) }
+            ) { Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.action_add_server)) }
         }
     }
 }
@@ -197,7 +198,7 @@ private fun ServerCard(
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(p.name, style = Vcc.type.cardTitle, color = Vcc.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(p.endpointLabel, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(p.endpointLabel, style = Vcc.type.codeSmall, color = Vcc.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box {
                 IconButton(onClick = { menu = true }) {

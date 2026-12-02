@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
+import androidx.compose.material.icons.automirrored.outlined.KeyboardReturn
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.ui.draw.clip
@@ -133,10 +133,10 @@ fun TerminalPane(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs).clip(Shapes.input)
                 .background(Vcc.colors.surfaceRaised).border(1.dp, Vcc.colors.border, Shapes.input)
-                .padding(start = Spacing.md, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = Spacing.md, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.weight(1f).padding(vertical = Spacing.xs), contentAlignment = Alignment.CenterStart) {
                 if (state.input.isEmpty()) Text(stringResource(R.string.terminal_input_hint), style = Vcc.type.code, color = Vcc.colors.textMuted)
                 BasicTextField(
                     value = state.input,
@@ -153,7 +153,7 @@ fun TerminalPane(
             FilledIconButton(
                 onClick = { haptics.confirm(); viewModel.submit() }, enabled = enabled, modifier = Modifier.size(40.dp), shape = CircleShape,
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = Vcc.colors.accent, contentColor = Vcc.colors.background),
-            ) { Icon(Icons.AutoMirrored.Filled.KeyboardReturn, stringResource(R.string.action_send_to_terminal)) }
+            ) { Icon(Icons.AutoMirrored.Outlined.KeyboardReturn, stringResource(R.string.action_send_to_terminal)) }
         }
     }
 }
