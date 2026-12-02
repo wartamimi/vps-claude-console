@@ -6,6 +6,9 @@ import com.vpsclaude.console.data.repository.ConversationRepositoryImpl
 import com.vpsclaude.console.domain.model.AppSettings
 import com.vpsclaude.console.domain.model.ChatMessage
 import com.vpsclaude.console.domain.model.ConnectionState
+import com.vpsclaude.console.domain.model.GitInfo
+import com.vpsclaude.console.domain.model.PermissionMode
+import com.vpsclaude.console.remote.claude.ClaudePermissionMode
 import com.vpsclaude.console.domain.model.Conversation
 import com.vpsclaude.console.domain.model.MessageRole
 import com.vpsclaude.console.domain.model.MessageStatus
@@ -202,8 +205,14 @@ class ChatEngine @Inject constructor(
                         projectDir = conv.projectPath,
                         prompt = text,
                         resumeSessionId = conv.claudeSessionId,
-                        allowedTools = allowedTools,
+                        allowedTools = (conv.allowedTools + allowedTools).distinct(),
                         includePartialMessages = caps.claude.supportsPartialMessages && settings.value.streamPartialText,
+                        model = conv.model,
+                        permissionMode = when (conv.permissionMode) {
+                            PermissionMode.DEFAULT -> ClaudePermissionMode.DEFAULT
+                            PermissionMode.PLAN -> ClaudePermissionMode.PLAN
+                            PermissionMode.ACCEPT_EDITS -> ClaudePermissionMode.ACCEPT_EDITS
+                        },
                     ),
                     turnId = turnId,
                 )
@@ -235,13 +244,49 @@ class ChatEngine @Inject constructor(
         // The follower sees the exit marker and records the cancellation.
     }
 
-    override suspend fun approve(permissionMessageId: String) {
+    override suspend fun approve(permissionMessageId: String, forWholeChat: Boolean) {
         val msg = conversations.getMessage(permissionMessageId) ?: return
         if (msg.role != MessageRole.PERMISSION || msg.status != MessageStatus.PENDING) return
         val tool = msg.toolName ?: return
         val rule = permissionRule(tool, msg.toolInput)
+        if (forWholeChat) {
+            // Only the exact rule the user saw is remembered, and only for this chat.
+            conversations.getConversation(msg.conversationId)?.let { c ->
+                if (rule !in c.allowedTools) conversations.upsertConversation(c.copy(allowedTools = c.allowedTools + rule))
+            }
+        }
         conversations.upsertMessage(msg.copy(status = MessageStatus.COMPLETE, content = "$tool approved"))
         sendInternal(msg.conversationId, continuationPrompt(tool, msg.toolInput), listOf(rule))
+    }
+
+    override suspend fun updateChatSettings(conversationId: String, model: String?, permissionMode: PermissionMode) {
+        val c = conversations.getConversation(conversationId) ?: return
+        conversations.upsertConversation(c.copy(model = model?.trim()?.takeIf { it.isNotEmpty() }, permissionMode = permissionMode))
+    }
+
+    override suspend fun clearAllowedTools(conversationId: String) {
+        val c = conversations.getConversation(conversationId) ?: return
+        conversations.upsertConversation(c.copy(allowedTools = emptyList()))
+    }
+
+    override suspend fun newChatLike(conversationId: String): Conversation {
+        val c = conversations.getConversation(conversationId) ?: error("Chat not found")
+        val fresh = startConversation(c.serverId, c.projectPath)
+        val settled = fresh.copy(model = c.model, permissionMode = c.permissionMode)
+        conversations.upsertConversation(settled)
+        return settled
+    }
+
+    override suspend fun gitInfo(conversationId: String): GitInfo? {
+        val c = conversations.getConversation(conversationId) ?: return null
+        val dir = com.vpsclaude.console.remote.util.ShellQuote.quotePath(c.projectPath)
+        val r = connections.connection(c.serverId).exec(
+            "cd \"\$HOME\" && cd $dir 2>/dev/null && git rev-parse --abbrev-ref HEAD 2>/dev/null && git status --porcelain 2>/dev/null | wc -l",
+        )
+        if (r.exitCode != 0) return null
+        val lines = r.stdout.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val branch = lines.getOrNull(0) ?: return null
+        return GitInfo(branch, lines.getOrNull(1)?.toIntOrNull() ?: 0)
     }
 
     override suspend fun reject(permissionMessageId: String) {
@@ -345,7 +390,14 @@ class ChatEngine @Inject constructor(
                 ),
             )
             if (settings.value.notifyWhenTurnFinishes) {
-                notifier.turnFinished(conv, assembler.result?.isError == true || assembler.result == null, assembler.permissionDenials.isNotEmpty())
+                val all = assembler.messages()
+                notifier.turnFinished(
+                    conv,
+                    failed = assembler.result?.isError == true || assembler.result == null,
+                    needsApproval = assembler.permissionDenials.isNotEmpty(),
+                    summary = all.lastOrNull { it.role == MessageRole.ASSISTANT && it.content.isNotBlank() }?.content?.trim(),
+                    permission = all.firstOrNull { it.role == MessageRole.PERMISSION && it.status == MessageStatus.PENDING },
+                )
             }
         }
     }

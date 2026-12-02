@@ -78,8 +78,11 @@ interface ClaudeChatRepository {
     suspend fun resume(conversationId: String)
     suspend fun cancel(conversationId: String)
 
-    /** The user tapped Approve on a permission card: resume with exactly that tool allowed. */
-    suspend fun approve(permissionMessageId: String)
+    /**
+     * The user tapped Approve on a permission card: resume with exactly that tool allowed.
+     * [forWholeChat] also keeps that exact rule allowed for later turns of this chat.
+     */
+    suspend fun approve(permissionMessageId: String, forWholeChat: Boolean = false)
     suspend fun reject(permissionMessageId: String)
 
     /**
@@ -88,6 +91,35 @@ interface ClaudeChatRepository {
      */
     suspend fun restoreFromServer(serverId: Long): Int
 
+    /** Model and permission mode for the next turns of this chat. */
+    suspend fun updateChatSettings(conversationId: String, model: String?, permissionMode: com.vpsclaude.console.domain.model.PermissionMode)
+
+    /** Forgets the rules the user allowed for the whole chat. */
+    suspend fun clearAllowedTools(conversationId: String)
+
+    /** A fresh chat (new Claude session) in the same server and folder. */
+    suspend fun newChatLike(conversationId: String): Conversation
+
+    /** Branch and number of changed files, or null when the folder is not a git repository. */
+    suspend fun gitInfo(conversationId: String): com.vpsclaude.console.domain.model.GitInfo?
+
     /** Conversation ids with a turn currently being followed. */
     fun activeTurns(): Flow<Set<String>>
+}
+
+/** Claude Code set-up on a server: provider, sign-in, install and update. Nothing here runs without a user tap. */
+interface ClaudeSetupRepository {
+    suspend fun providerConfig(serverId: Long): com.vpsclaude.console.domain.model.ClaudeProviderConfig
+
+    /** [key] null keeps the key already on the server. */
+    suspend fun saveProvider(serverId: Long, provider: com.vpsclaude.console.domain.model.ClaudeProvider, baseUrl: String?, model: String?, key: String?)
+
+    /** Returns (success, last lines of output). */
+    suspend fun install(serverId: Long): Pair<Boolean, String>
+    suspend fun update(serverId: Long): Pair<Boolean, String>
+
+    fun loginState(serverId: Long): kotlinx.coroutines.flow.StateFlow<com.vpsclaude.console.domain.model.ClaudeLoginState>
+    suspend fun startLogin(serverId: Long)
+    suspend fun submitLoginCode(serverId: Long, code: String)
+    suspend fun cancelLogin(serverId: Long)
 }

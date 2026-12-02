@@ -146,6 +146,11 @@ class StreamJsonParser(private val maxLineBytes: Int = 16 * 1024 * 1024) {
                         inputJson = d["tool_input"]?.toString() ?: "{}",
                     )
                 } ?: emptyList(),
+                inputTokens = obj.obj("usage")?.let { u ->
+                    listOf("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+                        .mapNotNull { (u[it] as? JsonPrimitive)?.longOrNull }.takeIf { it.isNotEmpty() }?.sum()
+                },
+                outputTokens = (obj.obj("usage")?.get("output_tokens") as? JsonPrimitive)?.longOrNull,
             )
 
             "error" -> ClaudeEvent.Error(

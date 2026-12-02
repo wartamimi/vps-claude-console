@@ -184,17 +184,10 @@ private fun FileRow(f: RemoteFile, onClick: () -> Unit, onDownload: () -> Unit, 
 
 @Composable
 private fun NameDialog(title: String, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(initial) }
-    val valid = runCatching { FilesViewModel.validName(name) }.isSuccess
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            VccTextField(name, { name = it }, stringResource(R.string.field_name), monospace = true,
-                isError = name.isNotEmpty() && !valid, supporting = if (name.isNotEmpty() && !valid) stringResource(R.string.validation_file_name) else null)
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(name); onDismiss() }, enabled = valid) { Text(stringResource(R.string.action_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-        containerColor = Vcc.colors.surfaceRaised,
+    val invalid = stringResource(R.string.validation_file_name)
+    com.vpsclaude.console.core.ui.InputDialog(
+        title = title, initial = initial, label = stringResource(R.string.field_name), monospace = true,
+        onConfirm = onConfirm, onDismiss = onDismiss,
+        errorFor = { if (runCatching { FilesViewModel.validName(it) }.isSuccess) null else invalid },
     )
 }

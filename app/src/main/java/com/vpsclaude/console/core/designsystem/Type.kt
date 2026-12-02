@@ -51,6 +51,7 @@ data class VccType(
     val metadata: TextStyle,
     val label: TextStyle,
     val code: TextStyle,
+    val codeSmall: TextStyle,
 )
 
 fun vccType(codeSize: TextUnit = 13.sp) = VccType(
@@ -62,6 +63,7 @@ fun vccType(codeSize: TextUnit = 13.sp) = VccType(
     metadata = TextStyle(fontFamily = HostGrotesk, fontWeight = FontWeight.Normal, fontSize = 12.5.sp, lineHeight = 17.sp),
     label = TextStyle(fontFamily = HostGrotesk, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.2.sp),
     code = TextStyle(fontFamily = JetBrainsMono, fontWeight = FontWeight.Normal, fontSize = codeSize, lineHeight = codeSize * 1.5f),
+    codeSmall = TextStyle(fontFamily = JetBrainsMono, fontWeight = FontWeight.Normal, fontSize = 12.5.sp, lineHeight = 18.sp),
 )
 
 val LocalVccType = staticCompositionLocalOf { vccType() }

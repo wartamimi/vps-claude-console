@@ -26,7 +26,17 @@ import javax.inject.Singleton
 @Singleton
 class TurnNotifier @Inject constructor(@ApplicationContext private val context: Context) {
 
-    suspend fun turnFinished(conversation: Conversation, failed: Boolean, needsApproval: Boolean) {
+    /**
+     * [permission] is the first pending permission request; it gets Allow once / Reject buttons that act
+     * only when tapped. [summary] is the start of Claude's last reply.
+     */
+    suspend fun turnFinished(
+        conversation: Conversation,
+        failed: Boolean,
+        needsApproval: Boolean,
+        summary: String? = null,
+        permission: com.vpsclaude.console.domain.model.ChatMessage? = null,
+    ) {
         val foreground = withContext(Dispatchers.Main) {
             ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         }
@@ -49,14 +59,27 @@ class TurnNotifier @Inject constructor(@ApplicationContext private val context: 
                 else -> R.string.notification_turn_done
             },
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val detail = when {
+            permission != null -> listOfNotNull(text, com.vpsclaude.console.feature.chat.toolSummary(permission.toolName, permission.toolInput)
+                .takeIf { it.isNotBlank() }?.let { "${permission.toolName}: ${it.take(300)}" }).joinToString("\n")
+            !summary.isNullOrBlank() -> summary.take(400)
+            else -> text
+        }
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(conversation.title)
-            .setContentText(text)
+            .setContentText(if (permission != null) text else summary?.take(120) ?: text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
             .setAutoCancel(true)
             .setContentIntent(pending)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
+            // Commands and replies stay hidden on the lock screen.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPriority(if (permission != null) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+        if (permission != null) {
+            builder.addAction(0, context.getString(R.string.action_reject), PermissionActionReceiver.intent(context, permission.id, conversation.id, approve = false))
+            builder.addAction(0, context.getString(R.string.action_approve_once), PermissionActionReceiver.intent(context, permission.id, conversation.id, approve = true))
+        }
+        val notification = builder.build()
         runCatching { NotificationManagerCompat.from(context).notify(conversation.id.hashCode(), notification) }
     }
 

@@ -9,6 +9,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
@@ -47,6 +49,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -67,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.common.UserMessages
 import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.designsystem.Vcc
 import com.vpsclaude.console.domain.model.ConnectionState
@@ -91,7 +95,7 @@ fun AppTopBar(
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
                 }
             }
         },
@@ -186,7 +190,7 @@ fun PillButton(
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = LocalContentColorFor(style))
             Spacer(Modifier.width(Spacing.xs))
         } else if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(IconSize.md))
             Spacer(Modifier.width(Spacing.xs))
         }
         Text(text, style = Vcc.type.label.copy(fontSize = Vcc.type.body.fontSize))
@@ -196,20 +200,20 @@ fun PillButton(
             onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
             modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimary, contentColor = c.buttonText),
-            contentPadding = PaddingValues(horizontal = 20.dp), content = content,
+            contentPadding = PaddingValues(horizontal = Spacing.lg), content = content,
         )
         PillStyle.Secondary -> OutlinedButton(
             onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
             modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             border = BorderStroke(1.dp, c.border),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary),
-            contentPadding = PaddingValues(horizontal = 20.dp), content = content,
+            contentPadding = PaddingValues(horizontal = Spacing.lg), content = content,
         )
         PillStyle.Danger -> Button(
             onClick = onClickWithFeedback, enabled = enabled && !loading, shape = Shapes.pill,
             modifier = modifier.pressScale(interaction).heightIn(min = Spacing.minTouch), interactionSource = interaction,
             colors = ButtonDefaults.buttonColors(containerColor = c.danger, contentColor = c.background),
-            contentPadding = PaddingValues(horizontal = 20.dp), content = content,
+            contentPadding = PaddingValues(horizontal = Spacing.lg), content = content,
         )
     }
 }
@@ -236,7 +240,7 @@ fun ConnectionStatus(state: ConnectionState, modifier: Modifier = Modifier, comp
     Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         StatusDot(color = color, pulsing = state.isBusy)
         if (!compact) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Spacing.xs))
             Text(
                 if (state is ConnectionState.Reconnecting) "$label ${state.attempt}/${state.maxAttempts}" else label,
                 style = Vcc.type.metadata, color = c.textSecondary,
@@ -399,7 +403,7 @@ fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = Vcc.colors.textSecondary, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = Vcc.colors.textSecondary, modifier = Modifier.size(IconSize.lg))
             Spacer(Modifier.width(Spacing.md))
         }
         Column(Modifier.weight(1f)) {
@@ -422,5 +426,65 @@ fun Tag(text: String, modifier: Modifier = Modifier, color: Color = Vcc.colors.t
             .border(1.dp, Vcc.colors.border, Shapes.pill)
             .padding(horizontal = 8.dp, vertical = 2.dp)
             .semantics { contentDescription = text },
+    )
+}
+
+/** A row of mutually exclusive options (provider, permission mode, ...). Scrolls sideways when they do not fit. */
+@Composable
+fun <T> ChoiceChips(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            val bg by androidx.compose.animation.animateColorAsState(if (on) Vcc.colors.accent.copy(alpha = 0.16f) else Color.Transparent, label = "chipBg")
+            Text(
+                label,
+                style = Vcc.type.label.copy(fontSize = Vcc.type.metadata.fontSize),
+                color = if (on) Vcc.colors.accent else Vcc.colors.textSecondary,
+                modifier = Modifier
+                    .clip(Shapes.pill)
+                    .background(bg)
+                    .border(1.dp, if (on) Vcc.colors.accent.copy(alpha = 0.6f) else Vcc.colors.border, Shapes.pill)
+                    .clickable(role = Role.RadioButton) { if (!on) { haptics.tick(); onSelect(value) } }
+                    .heightIn(min = 40.dp)
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            )
+        }
+    }
+}
+
+/** One-field dialog (rename, new folder, ...) styled like every other dialog in the app. */
+@Composable
+fun InputDialog(
+    title: String,
+    initial: String,
+    label: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    monospace: Boolean = false,
+    errorFor: (String) -> String? = { null },
+) {
+    var value by remember { androidx.compose.runtime.mutableStateOf(initial) }
+    val error = if (value.isEmpty()) null else errorFor(value)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, style = Vcc.type.sectionTitle) },
+        text = { VccTextField(value, { value = it }, label, monospace = monospace, isError = error != null, supporting = error) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(value.trim()); onDismiss() }, enabled = value.isNotBlank() && error == null) {
+                Text(stringResource(R.string.action_save), color = Vcc.colors.accent, style = Vcc.type.bodyStrong)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = Vcc.colors.textSecondary) } },
+        containerColor = Vcc.colors.surfaceRaised,
+        shape = Shapes.panel,
     )
 }

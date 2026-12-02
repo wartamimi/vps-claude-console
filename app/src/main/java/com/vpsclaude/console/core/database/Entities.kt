@@ -47,6 +47,10 @@ data class ConversationEntity(
     val activeTurnId: String?,
     val activeTurnOffset: Long,
     val mode: String,
+    val model: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "DEFAULT") val permissionMode: String = "DEFAULT",
+    /** Newline-separated tool rules. */
+    @androidx.room.ColumnInfo(defaultValue = "") val allowedTools: String = "",
 )
 
 @Entity(

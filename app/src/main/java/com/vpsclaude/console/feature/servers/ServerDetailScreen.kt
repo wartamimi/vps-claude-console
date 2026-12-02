@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vpsclaude.console.R
 import com.vpsclaude.console.core.common.Formatting
 import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.designsystem.Vcc
 import com.vpsclaude.console.core.ui.AppTopBar
@@ -68,6 +69,7 @@ fun ServerDetailScreen(
     onOpenSessions: (Long) -> Unit,
     onOpenFiles: (Long) -> Unit,
     onManageHostKeys: () -> Unit,
+    onManageClaude: (Long) -> Unit = {},
     viewModel: ServerDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -153,10 +155,10 @@ fun ServerDetailScreen(
                                 if (!caps.tmux.installed) {
                                     Text(
                                         stringResource(if (caps.canSudoWithoutPassword) R.string.tmux_install_hint else R.string.tmux_install_manual),
-                                        style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(start = 30.dp, bottom = Spacing.xs),
+                                        style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(start = Spacing.xl, bottom = Spacing.xs),
                                     )
                                     if (caps.canSudoWithoutPassword) {
-                                        PillButton(stringResource(R.string.action_install_tmux), { confirmInstall = true }, Modifier.padding(start = 30.dp, bottom = Spacing.sm),
+                                        PillButton(stringResource(R.string.action_install_tmux), { confirmInstall = true }, Modifier.padding(start = Spacing.xl, bottom = Spacing.sm),
                                             style = PillStyle.Secondary, loading = state.installingTmux)
                                     } else {
                                         CodeLine("sudo apt update && sudo apt install -y tmux")
@@ -166,13 +168,15 @@ fun ServerDetailScreen(
                                     ok = caps.claude.installed, title = "Claude Code",
                                     detail = caps.claude.version ?: stringResource(R.string.requirement_missing),
                                 )
+                                PillButton(stringResource(R.string.action_manage_claude), { onManageClaude(viewModel.serverId) },
+                                    Modifier.padding(start = Spacing.xl, top = Spacing.xxs, bottom = Spacing.xs),
+                                    style = if (caps.claude.installed) PillStyle.Secondary else PillStyle.Primary)
                                 if (!caps.claude.installed) {
-                                    Text(stringResource(R.string.claude_install_hint), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(start = 30.dp))
-                                    CodeLine("curl -fsSL https://claude.ai/install.sh | bash")
+                                    Text(stringResource(R.string.claude_install_hint), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(start = Spacing.xl))
                                 } else if (!caps.claude.supportsStreamJson) {
-                                    Text(stringResource(R.string.claude_outdated_hint), style = Vcc.type.metadata, color = Vcc.colors.warning, modifier = Modifier.padding(start = 30.dp))
+                                    Text(stringResource(R.string.claude_outdated_hint), style = Vcc.type.metadata, color = Vcc.colors.warning, modifier = Modifier.padding(start = Spacing.xl))
                                 }
-                                caps.claude.path?.let { Text(it, style = Vcc.type.code, color = Vcc.colors.textMuted, modifier = Modifier.padding(start = 30.dp)) }
+                                caps.claude.path?.let { Text(it, style = Vcc.type.code, color = Vcc.colors.textMuted, modifier = Modifier.padding(start = Spacing.xl)) }
                                 Spacer(Modifier.size(Spacing.xs))
                                 Text(stringResource(R.string.home_directory, caps.homeDirectory), style = Vcc.type.metadata, color = Vcc.colors.textMuted)
                             }
@@ -226,9 +230,9 @@ private fun Requirement(ok: Boolean, title: String, detail: String) {
     Row(Modifier.padding(vertical = Spacing.xxs), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (ok) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline, contentDescription = null,
-            tint = if (ok) Vcc.colors.success else Vcc.colors.warning, modifier = Modifier.size(20.dp),
+            tint = if (ok) Vcc.colors.success else Vcc.colors.warning, modifier = Modifier.size(IconSize.md),
         )
-        Spacer(Modifier.size(10.dp))
+        Spacer(Modifier.size(Spacing.sm))
         Text(title, style = Vcc.type.bodyStrong, modifier = Modifier.weight(1f))
         Text(detail, style = Vcc.type.metadata, color = Vcc.colors.textMuted)
     }
@@ -237,7 +241,7 @@ private fun Requirement(ok: Boolean, title: String, detail: String) {
 @Composable
 private fun CodeLine(text: String) {
     SelectionContainer {
-        Text(text, style = Vcc.type.code, modifier = Modifier.fillMaxWidth().padding(start = 30.dp, bottom = Spacing.sm)
+        Text(text, style = Vcc.type.code, modifier = Modifier.fillMaxWidth().padding(start = Spacing.xl, bottom = Spacing.sm)
             .clip(Shapes.small).background(Vcc.colors.codeBackground).padding(Spacing.xs))
     }
 }

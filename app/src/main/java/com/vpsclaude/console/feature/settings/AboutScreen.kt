@@ -44,6 +44,23 @@ fun AboutScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.about_body), style = Vcc.type.body, color = Vcc.colors.textSecondary, modifier = Modifier.padding(Spacing.screenGutter))
             Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), style = Vcc.type.metadata, color = Vcc.colors.textMuted,
                 modifier = Modifier.padding(horizontal = Spacing.screenGutter))
+            var crash by remember { mutableStateOf(com.vpsclaude.console.core.common.CrashLog.read(context)) }
+            crash?.let { text ->
+                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                SectionTitle(stringResource(R.string.about_last_crash), Modifier.padding(top = Spacing.md))
+                Text(stringResource(R.string.about_last_crash_hint), style = Vcc.type.metadata, color = Vcc.colors.textMuted,
+                    modifier = Modifier.padding(horizontal = Spacing.screenGutter))
+                CodeBlock(text, null, Modifier.padding(horizontal = Spacing.screenGutter, vertical = Spacing.xs), collapsedLines = 12)
+                androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = Spacing.screenGutter),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.xs)) {
+                    com.vpsclaude.console.core.ui.PillButton(stringResource(R.string.action_copy), {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
+                    })
+                    com.vpsclaude.console.core.ui.PillButton(stringResource(R.string.action_delete), {
+                        com.vpsclaude.console.core.common.CrashLog.clear(context); crash = null
+                    }, style = com.vpsclaude.console.core.ui.PillStyle.Secondary)
+                }
+            }
             SectionTitle(stringResource(R.string.open_source_licenses), Modifier.padding(top = Spacing.md))
             libraries.forEach { (name, licence) -> ListRow(name, subtitle = licence) }
             val files = remember { context.assets.list("licenses")?.sorted().orEmpty() }

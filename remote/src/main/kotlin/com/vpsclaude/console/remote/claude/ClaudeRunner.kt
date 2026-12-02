@@ -22,6 +22,8 @@ data class TurnRequest(
     val allowedTools: List<String> = emptyList(),
     val permissionMode: ClaudePermissionMode = ClaudePermissionMode.DEFAULT,
     val includePartialMessages: Boolean = true,
+    /** Model name passed with `--model`; null uses the server's default. */
+    val model: String? = null,
 )
 
 data class TurnFiles(val dir: String, val turnId: String) {
@@ -81,6 +83,7 @@ class ClaudeRunner(
         val args = mutableListOf(claudePath, "-p", "--output-format", "stream-json", "--verbose")
         if (request.includePartialMessages) args += "--include-partial-messages"
         request.resumeSessionId?.let { args += listOf("--resume", it) }
+        request.model?.trim()?.takeIf { it.isNotEmpty() && it.none(Char::isISOControl) }?.let { args += listOf("--model", it) }
         if (request.permissionMode != ClaudePermissionMode.DEFAULT) args += listOf("--permission-mode", request.permissionMode.cli)
         if (request.allowedTools.isNotEmpty()) args += listOf("--allowedTools", request.allowedTools.joinToString(","))
         val claudeDir = claudePath.substringBeforeLast('/', "")

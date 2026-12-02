@@ -80,10 +80,12 @@ class ClaudeRunnerTest {
         val handle = runner.startTurn(TurnRequest(
             session, project.toString(), "go on", resumeSessionId = "sess-fake-1",
             allowedTools = listOf("Bash(rm -rf build)"), includePartialMessages = false,
+            permissionMode = ClaudePermissionMode.PLAN, model = "glm-4.6; rm -rf ~",
         ))
         runner.tail(handle).toList()
         val args = Files.readAllLines(project.resolve("last-args-lines.txt"))
-        assertEquals(listOf("-p", "--output-format", "stream-json", "--verbose", "--resume", "sess-fake-1", "--allowedTools", "Bash(rm -rf build)"), args)
+        assertEquals(listOf("-p", "--output-format", "stream-json", "--verbose", "--resume", "sess-fake-1", "--model", "glm-4.6; rm -rf ~",
+            "--permission-mode", "plan", "--allowedTools", "Bash(rm -rf build)"), args)
     }
 
     @Test fun `tail resumes from an offset without duplicating output`() = runBlocking {

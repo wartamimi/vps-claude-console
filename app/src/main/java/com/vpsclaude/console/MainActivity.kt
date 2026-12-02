@@ -50,15 +50,21 @@ class MainActivity : AppCompatActivity() {
         splash.setKeepOnScreenCondition { loadedSettings.value == null }
         splash.setOnExitAnimationListener { provider ->
             // The animated mark zooms out and fades as the app appears.
-            val icon = provider.iconView
+            // Some OEM builds (ColorOS, MIUI) return no icon view here; then the splash only fades.
+            val icon = runCatching { provider.iconView }.getOrNull()
             val fade = ObjectAnimator.ofFloat(provider.view, View.ALPHA, 1f, 0f)
-            val scaleX = ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, 1.6f)
-            val scaleY = ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, 1.6f)
+            val animators = buildList {
+                add(fade)
+                if (icon != null) {
+                    add(ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, 1.6f))
+                    add(ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, 1.6f))
+                }
+            }
             AnimatorSet().apply {
-                playTogether(fade, scaleX, scaleY)
+                playTogether(animators)
                 duration = 380L
                 interpolator = AnticipateInterpolator(1.2f)
-                doOnEnd { provider.remove() }
+                doOnEnd { runCatching { provider.remove() } }
                 start()
             }
         }

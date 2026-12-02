@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -82,7 +82,7 @@ fun SessionsScreen(
                     enabled = sid != null && state.list !is SessionsListState.NotConnected,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Vcc.colors.buttonPrimary, contentColor = Vcc.colors.buttonText),
                     modifier = Modifier.size(48.dp),
-                ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_new_claude_session)) }
+                ) { Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.action_new_claude_session)) }
             }
             ServerPicker(state.servers, state.selectedServerId, viewModel::select, Modifier.padding(bottom = Spacing.xs))
             PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.weight(1f)) {
@@ -130,7 +130,7 @@ private fun SessionCard(item: SessionItem, onOpen: () -> Unit, onKill: () -> Uni
             Spacer(Modifier.size(Spacing.xs))
             Column(Modifier.weight(1f)) {
                 Text(item.conversation?.title ?: s.name, style = Vcc.type.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(s.name, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textMuted, maxLines = 1)
+                Text(s.name, style = Vcc.type.codeSmall, color = Vcc.colors.textMuted, maxLines = 1)
             }
             var menu by remember { mutableStateOf(false) }
             Box {
@@ -144,7 +144,7 @@ private fun SessionCard(item: SessionItem, onOpen: () -> Unit, onKill: () -> Uni
             }
         }
         s.currentPath?.let {
-            Text(it, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textSecondary,
+            Text(it, style = Vcc.type.codeSmall, color = Vcc.colors.textSecondary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Spacing.xs))
         }
         Row(Modifier.padding(top = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {

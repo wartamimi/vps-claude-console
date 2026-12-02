@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.vpsclaude.console.core.designsystem.Shapes
+import com.vpsclaude.console.core.designsystem.IconSize
 import com.vpsclaude.console.core.designsystem.Spacing
 import com.vpsclaude.console.core.ui.pressScale
 import com.vpsclaude.console.core.ui.rememberHaptics
@@ -198,7 +199,7 @@ private fun PillNavigationBar(selected: Tab?, onSelect: (Tab) -> Unit) {
             shadowElevation = 12.dp,
             tonalElevation = 0.dp,
         ) {
-            Row(Modifier.padding(6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(Spacing.xxs).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Tab.entries.forEach { tab ->
                     val isSelected = tab == selected
                     val bg by animateColorAsState(if (isSelected) c.accentGlow else Color.Transparent, tween(250), label = "pillBg")
@@ -218,11 +219,11 @@ private fun PillNavigationBar(selected: Tab?, onSelect: (Tab) -> Unit) {
                             )
                             .heightIn(min = 48.dp)
                             .animateContentSize(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow))
-                            .padding(horizontal = 14.dp),
+                            .padding(horizontal = Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val label = stringResource(tab.label)
-                        Icon(tab.icon, contentDescription = if (isSelected) null else label, tint = fg, modifier = Modifier.size(22.dp))
+                        Icon(tab.icon, contentDescription = if (isSelected) null else label, tint = fg, modifier = Modifier.size(IconSize.lg))
                         if (isSelected) {
                             Spacer(Modifier.width(8.dp))
                             Text(label, style = Vcc.type.label, color = fg, maxLines = 1)
@@ -289,7 +290,11 @@ private fun VccNavHost(nav: NavHostController) {
                 onOpenSessions = { nav.switchTab(SessionsRoute(it)) },
                 onOpenFiles = { nav.switchTab(FilesRoute(it)) },
                 onManageHostKeys = { nav.navigate(KnownHostsRoute) },
+                onManageClaude = { nav.navigate(ClaudeSetupRoute(it)) },
             )
+        }
+        composable<ClaudeSetupRoute> {
+            com.vpsclaude.console.feature.servers.ClaudeSetupScreen(onBack = nav::popBackStack)
         }
         composable<NewSessionRoute> {
             NewSessionScreen(
@@ -297,7 +302,14 @@ private fun VccNavHost(nav: NavHostController) {
                 onStarted = { id -> nav.navigate(ChatRoute(id)) { popUpTo<NewSessionRoute> { inclusive = true } } },
             )
         }
-        composable<ChatRoute> { ChatScreen(onBack = nav::popBackStack, onManageHostKeys = { nav.navigate(KnownHostsRoute) }) }
+        composable<ChatRoute> {
+            ChatScreen(
+                onBack = nav::popBackStack,
+                onManageHostKeys = { nav.navigate(KnownHostsRoute) },
+                onManageClaude = { nav.navigate(ClaudeSetupRoute(it)) },
+                onOpenChat = { id -> nav.navigate(ChatRoute(id)) { popUpTo<ChatRoute> { inclusive = true } } },
+            )
+        }
         composable<FilePreviewRoute> { FilePreviewScreen(onBack = nav::popBackStack) }
         composable<KnownHostsRoute> { KnownHostsScreen(onBack = nav::popBackStack) }
         composable<AboutRoute> { AboutScreen(onBack = nav::popBackStack) }

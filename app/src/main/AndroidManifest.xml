@@ -32,6 +32,8 @@
         </activity>
 
         <!-- Stores the per-app language on Android 12 and older. -->
+        <receiver android:name=".data.remote.PermissionActionReceiver" android:exported="false" />
+
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"

@@ -44,6 +44,10 @@ class TestSshServer(
     sftpAccessor: SftpFileSystemAccessor? = null,
 ) : Closeable {
     val authorizedKeys = CopyOnWriteArrayList<PublicKey>()
+    private val commands = CopyOnWriteArrayList<String>()
+
+    /** Every command line the server was asked to run, for asserting that secrets never appear in one. */
+    fun executedCommands(): List<String> = commands.toList()
     private val sshd: SshServer = SshServer.setUpDefaultServer().apply {
         host = "127.0.0.1"
         this.port = port
@@ -51,6 +55,7 @@ class TestSshServer(
         passwordAuthenticator = PasswordAuthenticator { u, p, _ -> u == USER && p == PASSWORD }
         publickeyAuthenticator = PublickeyAuthenticator { u, k, _ -> u == USER && authorizedKeys.any { KeyUtils.compareKeys(it, k) } }
         commandFactory = CommandFactory { _, command ->
+            commands += command
             val h = ShellQuote.quote(home.toString())
             InvertedShellWrapper(ProcessShell("/bin/sh", "-c", "HOME=$h; PATH=$BASE_PATH; export HOME PATH; cd $h && exec /bin/sh -c ${ShellQuote.quote(command)}"))
         }

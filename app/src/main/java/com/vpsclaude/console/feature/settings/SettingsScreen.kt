@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyOff
@@ -106,6 +108,15 @@ fun SettingsScreen(
                         if (v && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else viewModel.update { it.copy(notifyWhenTurnFinishes = v) }
                     }
+                }
+                SettingsGroup(stringResource(R.string.settings_quick_prompts)) {
+                    val defaults = listOf(
+                        stringResource(R.string.prompt_explain_project), stringResource(R.string.prompt_run_tests),
+                        stringResource(R.string.prompt_fix_errors), stringResource(R.string.prompt_commit),
+                    )
+                    QuickPromptsEditor(s.savedPrompts ?: defaults, isDefault = s.savedPrompts == null,
+                        onChange = { list -> viewModel.update { it.copy(savedPrompts = list) } },
+                        onReset = { viewModel.update { it.copy(savedPrompts = null) } })
                 }
                 SettingsGroup(stringResource(R.string.settings_security)) {
                     ListRow(stringResource(R.string.known_hosts_title), subtitle = stringResource(R.string.known_hosts_hint), icon = Icons.Outlined.VerifiedUser, onClick = onKnownHosts)
@@ -195,4 +206,29 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
             .background(Vcc.colors.surfaceRaised).border(1.dp, Vcc.colors.border, Shapes.card)
             .padding(vertical = Spacing.xxs),
     ) { content() }
+}
+
+@Composable
+private fun QuickPromptsEditor(prompts: List<String>, isDefault: Boolean, onChange: (List<String>) -> Unit, onReset: () -> Unit) {
+    var draft by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.xs)) {
+        Text(stringResource(R.string.settings_quick_prompts_hint), style = Vcc.type.metadata, color = Vcc.colors.textMuted)
+        prompts.forEachIndexed { i, p ->
+            Row(Modifier.fillMaxWidth().padding(top = Spacing.xxs), verticalAlignment = Alignment.CenterVertically) {
+                Text(p, style = Vcc.type.body, color = Vcc.colors.textPrimary, modifier = Modifier.weight(1f))
+                androidx.compose.material3.IconButton(onClick = { onChange(prompts.filterIndexed { j, _ -> j != i }) }) {
+                    androidx.compose.material3.Icon(Icons.Outlined.Close, stringResource(R.string.action_delete), tint = Vcc.colors.textMuted)
+                }
+            }
+        }
+        com.vpsclaude.console.core.ui.VccTextField(draft, { draft = it }, stringResource(R.string.field_new_prompt),
+            trailing = {
+                androidx.compose.material3.IconButton(onClick = { onChange(prompts + draft.trim()); draft = "" }, enabled = draft.isNotBlank() && prompts.size < 20) {
+                    androidx.compose.material3.Icon(Icons.Outlined.Add, stringResource(R.string.action_add), tint = Vcc.colors.accent)
+                }
+            })
+        if (!isDefault) {
+            androidx.compose.material3.TextButton(onClick = onReset) { Text(stringResource(R.string.action_reset_defaults), color = Vcc.colors.textSecondary) }
+        }
+    }
 }

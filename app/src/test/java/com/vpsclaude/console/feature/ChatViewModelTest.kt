@@ -16,6 +16,9 @@ import com.vpsclaude.console.testing.FakeConnectionRepository
 import com.vpsclaude.console.testing.FakeConversationRepository
 import com.vpsclaude.console.testing.MainDispatcherRule
 import com.vpsclaude.console.testing.conversation
+import com.vpsclaude.console.testing.FakeServerRepository
+import com.vpsclaude.console.testing.FakeRemoteFileRepository
+import com.vpsclaude.console.testing.server
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
@@ -40,7 +43,7 @@ class ChatViewModelTest {
 
     private suspend fun vm(): ChatViewModel {
         convs.upsertConversation(conversation("c1", serverId = 1))
-        return ChatViewModel(SavedStateHandle(mapOf("conversationId" to "c1")), convs, chat, conns, FakeSettings())
+        return ChatViewModel(SavedStateHandle(mapOf("conversationId" to "c1")), convs, chat, conns, FakeSettings(), FakeServerRepository(listOf(server(1))), FakeRemoteFileRepository())
     }
 
     private fun msg(id: String, role: MessageRole, status: MessageStatus, content: String = "x") =
@@ -52,7 +55,7 @@ class ChatViewModelTest {
     }
 
     @Test fun `unknown conversation is reported as not found`() = runTest {
-        val vm = ChatViewModel(SavedStateHandle(mapOf("conversationId" to "missing")), convs, chat, conns, FakeSettings())
+        val vm = ChatViewModel(SavedStateHandle(mapOf("conversationId" to "missing")), convs, chat, conns, FakeSettings(), FakeServerRepository(listOf(server(1))), FakeRemoteFileRepository())
         vm.state.test { assertEquals(ChatUiState.NotFound, expectMostRecentItem()) }
     }
 
@@ -138,5 +141,31 @@ class ChatViewModelTest {
         assertEquals(R.string.error_claude_missing, ChatViewModel.systemText("@exited 127"))
         assertEquals(R.string.chat_exited, ChatViewModel.systemText("@exited 1"))
         assertNull(ChatViewModel.systemText("bash: claude: command not found"))
+    }
+}
+
+class ChatHelpersTest {
+    @Test fun `uploaded file names are made safe and never overwrite`() {
+        assertEquals("my_photo__1_.jpg", ChatViewModel.safeFileName("my photo (1).jpg"))
+        assertEquals("passwd", ChatViewModel.safeFileName("../../etc/passwd"))
+        assertEquals("file", ChatViewModel.safeFileName("..."))
+        assertEquals("a-2.txt", ChatViewModel.uniqueName("a.txt", setOf("a.txt")))
+        assertEquals("a-3.txt", ChatViewModel.uniqueName("a.txt", setOf("a.txt", "a-2.txt")))
+        assertEquals("Makefile-2", ChatViewModel.uniqueName("Makefile", setOf("Makefile")))
+    }
+
+    @Test fun `line diff keeps common lines and marks changes`() {
+        val d = com.vpsclaude.console.feature.chat.lineDiff("a\nb\nc", "a\nB\nc\nd")
+        assertEquals(listOf("=a", "-b", "+B", "=c", "+d"), d.map {
+            when (it.kind) { com.vpsclaude.console.feature.chat.DiffKind.SAME -> "="; com.vpsclaude.console.feature.chat.DiffKind.ADDED -> "+"; else -> "-" } + it.text
+        })
+    }
+
+    @Test fun `edit and todo tool inputs are understood`() {
+        val diff = com.vpsclaude.console.feature.chat.fileDiff("Edit", """{"file_path":"/a","old_string":"x","new_string":"y"}""")!!
+        assertEquals(2, diff.size)
+        val todos = com.vpsclaude.console.feature.chat.todos("TodoWrite", """{"todos":[{"content":"Write tests","status":"completed"},{"content":"Ship","status":"pending"}]}""")!!
+        assertEquals(listOf("Write tests", "Ship"), todos.map { it.text })
+        assertNull(com.vpsclaude.console.feature.chat.fileDiff("Bash", """{"command":"ls"}"""))
     }
 }

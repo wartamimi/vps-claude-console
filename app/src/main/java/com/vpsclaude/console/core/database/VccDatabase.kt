@@ -3,6 +3,15 @@ package com.vpsclaude.console.core.database
 import androidx.room.Database
 import androidx.room.RoomDatabase
 
+/** v2: per-chat model, permission mode and tools allowed for the chat. */
+val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE conversations ADD COLUMN model TEXT")
+        db.execSQL("ALTER TABLE conversations ADD COLUMN permissionMode TEXT NOT NULL DEFAULT 'DEFAULT'")
+        db.execSQL("ALTER TABLE conversations ADD COLUMN allowedTools TEXT NOT NULL DEFAULT ''")
+    }
+}
+
 @Database(
     entities = [
         ServerEntity::class,
@@ -11,7 +20,7 @@ import androidx.room.RoomDatabase
         MessageEntity::class,
         RecentDirectoryEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class VccDatabase : RoomDatabase() {

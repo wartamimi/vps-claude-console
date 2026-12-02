@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
+import androidx.compose.material.icons.automirrored.outlined.KeyboardReturn
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.ui.draw.clip
@@ -32,6 +32,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -89,10 +93,25 @@ fun TerminalPane(
         }
     }
 
+    // Fit the tmux window to the phone so lines wrap on the server instead of running off the screen.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val codeStyle = Vcc.type.code
+    val charSize = remember(codeStyle) { measurer.measure("M".repeat(10), codeStyle).size }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val inset = with(density) { (Spacing.xs * 2 + Spacing.sm * 2).roundToPx() }
+    var fitted by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     Column(modifier) {
         TerminalOutput(
             state.screen,
-            Modifier.weight(1f).fillMaxWidth().background(Vcc.colors.codeBackground).padding(horizontal = Spacing.xs),
+            Modifier.weight(1f).fillMaxWidth().background(Vcc.colors.codeBackground).padding(horizontal = Spacing.xs)
+                .onSizeChanged { size ->
+                    val cw = charSize.width / 10f
+                    val ch = charSize.height.toFloat()
+                    if (cw <= 0f || ch <= 0f) return@onSizeChanged
+                    val cols = ((size.width - inset) / cw).toInt().coerceIn(20, 500)
+                    val rows = ((size.height - inset) / ch).toInt().coerceIn(5, 300)
+                    if (fitted != cols to rows && enabled) { fitted = cols to rows; viewModel.resize(cols, rows) }
+                },
         )
         state.error?.let {
             Text(it.text(), style = Vcc.type.metadata, color = Vcc.colors.danger, modifier = Modifier.padding(horizontal = Spacing.screenGutter, vertical = Spacing.xxs))
@@ -114,10 +133,10 @@ fun TerminalPane(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs).clip(Shapes.input)
                 .background(Vcc.colors.surfaceRaised).border(1.dp, Vcc.colors.border, Shapes.input)
-                .padding(start = Spacing.md, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = Spacing.md, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.weight(1f).padding(vertical = Spacing.xs), contentAlignment = Alignment.CenterStart) {
                 if (state.input.isEmpty()) Text(stringResource(R.string.terminal_input_hint), style = Vcc.type.code, color = Vcc.colors.textMuted)
                 BasicTextField(
                     value = state.input,
@@ -134,7 +153,7 @@ fun TerminalPane(
             FilledIconButton(
                 onClick = { haptics.confirm(); viewModel.submit() }, enabled = enabled, modifier = Modifier.size(40.dp), shape = CircleShape,
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = Vcc.colors.accent, contentColor = Vcc.colors.background),
-            ) { Icon(Icons.AutoMirrored.Filled.KeyboardReturn, stringResource(R.string.action_send_to_terminal)) }
+            ) { Icon(Icons.AutoMirrored.Outlined.KeyboardReturn, stringResource(R.string.action_send_to_terminal)) }
         }
     }
 }

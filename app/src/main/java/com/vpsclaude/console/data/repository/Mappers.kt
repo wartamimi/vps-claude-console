@@ -13,6 +13,7 @@ import com.vpsclaude.console.domain.model.ConversationSummary
 import com.vpsclaude.console.domain.model.KnownHost
 import com.vpsclaude.console.domain.model.MessageRole
 import com.vpsclaude.console.domain.model.MessageStatus
+import com.vpsclaude.console.domain.model.PermissionMode
 import com.vpsclaude.console.domain.model.ServerProfile
 
 fun ServerEntity.toDomain() = ServerProfile(
@@ -36,12 +37,17 @@ fun ConversationEntity.toDomain() = Conversation(
     claudeSessionId = claudeSessionId, createdAt = createdAt, updatedAt = updatedAt,
     activeTurnId = activeTurnId, activeTurnOffset = activeTurnOffset,
     mode = runCatching { ChatMode.valueOf(mode) }.getOrDefault(ChatMode.STRUCTURED),
+    model = model, permissionMode = permissionModeOf(permissionMode), allowedTools = toolsOf(allowedTools),
 )
+
+private fun permissionModeOf(s: String) = runCatching { PermissionMode.valueOf(s) }.getOrDefault(PermissionMode.DEFAULT)
+private fun toolsOf(s: String) = s.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
 
 fun Conversation.toEntity() = ConversationEntity(
     id = id, serverId = serverId, title = title, projectPath = projectPath, tmuxSession = tmuxSession,
     claudeSessionId = claudeSessionId, createdAt = createdAt, updatedAt = updatedAt,
     activeTurnId = activeTurnId, activeTurnOffset = activeTurnOffset, mode = mode.name,
+    model = model, permissionMode = permissionMode.name, allowedTools = allowedTools.joinToString("\n"),
 )
 
 fun ConversationRow.toSummary() = ConversationSummary(
@@ -50,6 +56,7 @@ fun ConversationRow.toSummary() = ConversationSummary(
         claudeSessionId = claudeSessionId, createdAt = createdAt, updatedAt = updatedAt,
         activeTurnId = activeTurnId, activeTurnOffset = activeTurnOffset,
         mode = runCatching { ChatMode.valueOf(mode) }.getOrDefault(ChatMode.STRUCTURED),
+        model = model, permissionMode = permissionModeOf(permissionMode), allowedTools = toolsOf(allowedTools),
     ),
     serverName = serverName,
     lastMessagePreview = lastMessage?.take(160),
