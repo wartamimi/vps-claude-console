@@ -306,4 +306,27 @@
     <string name="validation_port">Gunakan port 1 sampai 65535</string>
     <string name="validation_required">Wajib diisi</string>
     <string name="validation_username">Masukkan nama pengguna Linux yang valid</string>
+    <string name="action_next">Lanjut</string>
+    <string name="action_open_chat">Buka chat</string>
+    <string name="action_skip">Lewati</string>
+    <string name="chat_folder_missing">Folder proyek tidak ditemukan di server. Pastikan folder itu ada, lalu kirim lagi.</string>
+    <string name="history_no_messages_yet">Belum ada pesan</string>
+    <string name="key_start_claude">Jalankan claude</string>
+    <string name="onboarding_welcome_title">Claude Code, di server Anda sendiri</string>
+    <string name="onboarding_welcome_body">Chat dengan Claude Code yang berjalan di VPS Anda. Pekerjaan tetap berjalan di tmux walau ponsel tertidur.</string>
+    <string name="onboarding_server_title">Siapkan server</string>
+    <string name="onboarding_server_body">Server Ubuntu Anda memerlukan tmux dan Claude Code. Jalankan ini sekali lewat SSH, lalu masuk ke Claude:</string>
+    <string name="onboarding_security_title">Kunci Anda tetap milik Anda</string>
+    <string name="onboarding_security_body">Aplikasi hanya terhubung ke server Anda. Tidak ada yang lewat pihak lain.</string>
+    <string name="onboarding_security_point_keys">Kunci dan kata sandi dienkripsi dengan Android Keystore</string>
+    <string name="onboarding_security_point_fingerprint">Anda mengonfirmasi sidik jari server saat pertama terhubung, dan kunci yang berubah diblokir</string>
+    <string name="onboarding_security_point_permissions">Claude tidak pernah menjalankan alat yang belum Anda setujui</string>
+    <string name="onboarding_ready_title">Siap</string>
+    <string name="onboarding_ready_body">Tambahkan server, mulai sesi di folder proyek, lalu kirim pesan pertama Anda.</string>
+    <string name="onboarding_start">Mulai</string>
+    <string name="action_restore_chats">Pulihkan chat dari server</string>
+    <string name="restore_hint">Chat disimpan di server, jadi kembali lagi setelah aplikasi dipasang ulang.</string>
+    <string name="restore_none">Tidak ada chat baru untuk dipulihkan</string>
+    <string name="restore_done">%1$d chat dipulihkan</string>
+    <string name="chat_login_hint">Claude Code di server belum login. Buka terminal (ikon di atas), ketuk “Jalankan claude”, ketik /login lalu ikuti tautannya. Perintah garis miring tidak berjalan dari kotak chat.</string>
 </resources>

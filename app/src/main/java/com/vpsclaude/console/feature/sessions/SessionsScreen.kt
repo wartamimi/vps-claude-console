@@ -14,7 +14,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.Refresh
@@ -95,17 +97,17 @@ fun SessionsScreen(
                         onAction = { state.selectedServerId?.let(onNewSession) })
                     is SessionsListState.Error -> ErrorState(l.message.text(), onRetry = viewModel::refresh)
                     is SessionsListState.Success -> LazyColumn(
-                        contentPadding = PaddingValues(start = Spacing.screenGutter, end = Spacing.screenGutter, bottom = 96.dp),
+                        contentPadding = PaddingValues(start = Spacing.screenGutter, end = Spacing.screenGutter, bottom = 128.dp),
                         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     ) {
                         items(l.items, key = { it.session.name }) { item ->
-                            SessionCard(item, onOpen = { viewModel.open(item) }, onKill = { pendingKill = item })
+                            Box(Modifier.animateItem()) { SessionCard(item, onOpen = { viewModel.open(item) }, onKill = { pendingKill = item }) }
                         }
                     }
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(Spacing.md))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = Spacing.md, end = Spacing.md, bottom = 104.dp))
     }
 
     pendingKill?.let { item ->
@@ -130,8 +132,15 @@ private fun SessionCard(item: SessionItem, onOpen: () -> Unit, onKill: () -> Uni
                 Text(item.conversation?.title ?: s.name, style = Vcc.type.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(s.name, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textMuted, maxLines = 1)
             }
-            IconButton(onClick = onKill) {
-                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_kill_session_named, s.name), tint = Vcc.colors.textMuted)
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more_for, s.name), tint = Vcc.colors.textMuted)
+                }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.action_open_chat)) }, onClick = { menu = false; onOpen() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.action_kill_session), color = Vcc.colors.danger) }, onClick = { menu = false; onKill() })
+                }
             }
         }
         s.currentPath?.let {

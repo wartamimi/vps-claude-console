@@ -5,6 +5,7 @@ import com.vpsclaude.console.core.common.ClaudeNotInstalledException
 import com.vpsclaude.console.data.repository.ConversationRepositoryImpl
 import com.vpsclaude.console.domain.model.AppSettings
 import com.vpsclaude.console.domain.model.ChatMessage
+import com.vpsclaude.console.domain.model.ConnectionState
 import com.vpsclaude.console.domain.model.Conversation
 import com.vpsclaude.console.domain.model.MessageRole
 import com.vpsclaude.console.domain.model.MessageStatus
@@ -14,6 +15,7 @@ import com.vpsclaude.console.domain.repository.RecentDirectoryRepository
 import com.vpsclaude.console.domain.repository.SettingsRepository
 import com.vpsclaude.console.remote.claude.ClaudeEvent
 import com.vpsclaude.console.remote.claude.ClaudeRunner
+import com.vpsclaude.console.remote.claude.SessionArchive
 import com.vpsclaude.console.remote.claude.StreamJsonParser
 import com.vpsclaude.console.remote.claude.TurnAssembler
 import com.vpsclaude.console.remote.claude.TurnHandle
@@ -65,6 +67,74 @@ class ChatEngine @Inject constructor(
     private val startLock = Mutex()
 
     override fun activeTurns(): Flow<Set<String>> = _active.asStateFlow()
+
+    private val restoreLock = Mutex()
+    private val autoRestoreTried = ConcurrentHashMap.newKeySet<Long>()
+
+    init {
+        // After a reinstall the phone has no chats; bring them back from the server the first time it connects.
+        scope.launch {
+            connections.states().collect { states ->
+                for ((id, st) in states) {
+                    if (st !is ConnectionState.Connected || !autoRestoreTried.add(id)) continue
+                    launch {
+                        runCatching { if (conversations.countForServer(id) == 0) restoreFromServer(id) }
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun restoreFromServer(serverId: Long): Int = restoreLock.withLock {
+        val archive = connections.sessionArchive(serverId)
+        val home = connections.capabilities(serverId).homeDirectory
+        var added = 0
+        for (archived in archive.list()) {
+            if (conversations.findByTmuxSession(serverId, archived.session) != null) continue
+            val conversationId = UUID.randomUUID().toString()
+            val messages = ArrayList<ChatMessage>()
+            var claudeSessionId: String? = null
+            var cwd: String? = null
+            var activeTurn: String? = null
+            for ((index, turnId) in archived.turnIds.withIndex()) {
+                val turn = archive.read(archived.session, turnId)
+                val isLast = index == archived.turnIds.lastIndex
+                if (turn.exitCode == null && isLast) {
+                    // Possibly still running: show the prompt and let the normal follower pick it up.
+                    activeTurn = turnId
+                    messages += ChatMessage(
+                        id = "$turnId:user", conversationId = conversationId, role = MessageRole.USER,
+                        content = turn.prompt.trim(), timestamp = SessionArchive.turnStartedAt(turnId) ?: 0L,
+                        status = MessageStatus.COMPLETE, turnId = turnId,
+                    )
+                    continue
+                }
+                val replayed = SessionArchive.replay(conversationId, turn) { code ->
+                    if (code == 130 || code == 137) SYSTEM_CANCELLED to true else "$SYSTEM_EXITED ${code ?: "?"}" to false
+                }
+                messages += replayed.messages
+                claudeSessionId = replayed.claudeSessionId ?: claudeSessionId
+                cwd = cwd ?: replayed.cwd
+            }
+            if (messages.isEmpty()) continue
+            val project = archived.projectDir ?: cwd ?: home
+            val first = SessionArchive.turnStartedAt(archived.turnIds.first()) ?: System.currentTimeMillis()
+            val last = SessionArchive.turnStartedAt(archived.turnIds.last()) ?: first
+            conversations.upsertConversation(
+                Conversation(
+                    id = conversationId, serverId = serverId,
+                    title = project.trimEnd('/').substringAfterLast('/').ifBlank { project },
+                    projectPath = project, tmuxSession = archived.session, claudeSessionId = claudeSessionId,
+                    createdAt = first, updatedAt = last, activeTurnId = activeTurn,
+                    mode = settings.value.defaultChatMode,
+                ),
+            )
+            conversations.upsertMessages(messages)
+            if (activeTurn != null) runCatching { resume(conversationId) }
+            added++
+        }
+        added
+    }
 
     override suspend fun startConversation(serverId: Long, projectPath: String): Conversation {
         val caps = connections.capabilities(serverId)

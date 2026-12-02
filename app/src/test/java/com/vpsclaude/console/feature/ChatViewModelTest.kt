@@ -134,6 +134,9 @@ class ChatViewModelTest {
     @Test fun `system markers map to localized strings`() {
         assertEquals(R.string.chat_cancelled, ChatViewModel.systemText("@cancelled"))
         assertEquals(R.string.chat_session_restored, ChatViewModel.systemText("@session_restored"))
+        assertEquals(R.string.chat_folder_missing, ChatViewModel.systemText("@exited 98"))
+        assertEquals(R.string.error_claude_missing, ChatViewModel.systemText("@exited 127"))
+        assertEquals(R.string.chat_exited, ChatViewModel.systemText("@exited 1"))
         assertNull(ChatViewModel.systemText("bash: claude: command not found"))
     }
 }

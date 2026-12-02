@@ -14,9 +14,10 @@ The app connects with real SSH (SSHJ), runs Claude Code inside **tmux** on the s
 - **Chat**: streaming Markdown with code highlighting and copy, collapsible tool cards, **permission cards that are never auto-approved**, stop button, retry that refills the input (never resends on its own), reconnect banner.
 - **Terminal mode**: tmux `capture-pane` mirror with quick keys (Enter, Esc, Ctrl+C, Y, N, Ctrl+D, Tab, arrows).
 - **Files**: browse, show hidden, filter, preview text and Markdown, upload, download, new folder, rename, delete (with confirmation).
-- **History**: searchable, rename, delete; survives restarts. A reply that was running when the app closed is picked up again.
+- **History**: searchable, rename, delete; survives restarts. A reply that was running when the app closed is picked up again. Chats also survive uninstalling the app: their turn files stay on the server, and the first connection after a reinstall rebuilds them (or tap **Restore chats from server** on the server screen). SSH keys are not part of this; add the server again first.
 - **Settings**: dark, light or system theme, Material You colours, English and Bahasa Indonesia, code font size, timeouts, keep-alive, automatic reconnect, notifications when Claude finishes, trusted servers, wipe all credentials, clear history.
-- Phone layout with bottom navigation; tablets and foldables get a navigation rail.
+- Animated splash and a short first-run introduction; haptic feedback on key actions.
+- Phone layout with a floating pill navigation bar; tablets and foldables get a navigation rail.
 
 ## Server setup (Ubuntu 22.04 / 24.04)
 

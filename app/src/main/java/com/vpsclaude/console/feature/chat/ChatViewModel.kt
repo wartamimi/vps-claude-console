@@ -175,11 +175,15 @@ class ChatViewModel @Inject constructor(
 
     companion object {
         /** Stored system markers -> localized text. Anything else is shown as-is (e.g. stderr). */
-        fun systemText(content: String): Int? = when (content) {
-            "@session_restored" -> R.string.chat_session_restored
-            "@follow_lost" -> R.string.chat_follow_lost
-            "@cancelled" -> R.string.chat_cancelled
-            "@exited" -> R.string.chat_exited
+        fun systemText(content: String): Int? = when {
+            content == "@session_restored" -> R.string.chat_session_restored
+            content == "@follow_lost" -> R.string.chat_follow_lost
+            content == "@cancelled" -> R.string.chat_cancelled
+            content.startsWith("@exited") -> when (content.removePrefix("@exited").trim().toIntOrNull()) {
+                98 -> R.string.chat_folder_missing
+                126, 127 -> R.string.error_claude_missing
+                else -> R.string.chat_exited
+            }
             else -> null
         }
     }

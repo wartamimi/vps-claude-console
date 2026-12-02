@@ -52,6 +52,7 @@ import com.vpsclaude.console.core.ui.CodeBlock
 import com.vpsclaude.console.core.ui.MarkdownText
 import com.vpsclaude.console.core.ui.PillButton
 import com.vpsclaude.console.core.ui.PillStyle
+import com.vpsclaude.console.core.ui.TypingDots
 import com.vpsclaude.console.domain.model.ChatMessage
 import com.vpsclaude.console.domain.model.MessageRole
 import com.vpsclaude.console.domain.model.MessageStatus
@@ -131,8 +132,8 @@ private fun AssistantMessage(message: ChatMessage, onCopied: () -> Unit) {
 @Composable
 fun TypingIndicator(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp, color = Vcc.colors.accent)
-        Spacer(Modifier.size(6.dp))
+        TypingDots()
+        Spacer(Modifier.size(Spacing.xs))
         Text(stringResource(R.string.chat_claude_working), style = Vcc.type.metadata, color = Vcc.colors.textMuted)
     }
 }
@@ -221,10 +222,20 @@ private fun ErrorNote(message: ChatMessage) {
     ) {
         Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(18.dp), tint = Vcc.colors.danger)
         Spacer(Modifier.size(Spacing.xs))
-        Text(if (res != null) stringResource(res) else message.content, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize),
-            color = Vcc.colors.textPrimary, maxLines = 12, overflow = TextOverflow.Ellipsis)
+        Column {
+            Text(if (res != null) stringResource(res) else message.content, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize),
+                color = Vcc.colors.textPrimary, maxLines = 12, overflow = TextOverflow.Ellipsis)
+            if (needsLogin(message.content)) {
+                Spacer(Modifier.size(Spacing.xxs))
+                Text(stringResource(R.string.chat_login_hint), style = Vcc.type.metadata, color = Vcc.colors.textSecondary)
+            }
+        }
     }
 }
+
+/** Claude Code reports a missing sign-in this way; slash commands like /login do not work in -p mode. */
+internal fun needsLogin(text: String): Boolean =
+    text.contains("Not logged in", ignoreCase = true) || text.contains("/login") || text.contains("Invalid API key", ignoreCase = true)
 
 private val lenient = Json { ignoreUnknownKeys = true; prettyPrint = true }
 

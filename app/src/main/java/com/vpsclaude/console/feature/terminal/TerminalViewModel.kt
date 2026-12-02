@@ -88,6 +88,14 @@ class TerminalViewModel @Inject constructor(
         }
     }
 
+    /** Types [text] and presses Enter, e.g. to start interactive `claude` in the pane. */
+    fun run(text: String) = viewModelScope.launch {
+        send {
+            terminal.sendText(serverId, session, text)
+            terminal.sendKey(serverId, session, TerminalKey.ENTER)
+        }
+    }
+
     fun key(key: TerminalKey) = viewModelScope.launch { send { terminal.sendKey(serverId, session, key) } }
 
     /** Single characters such as "y" or "n" for prompts. */

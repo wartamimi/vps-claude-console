@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash version of the app mark with named parts so splash_mark_animated.xml can animate them. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:name="ring" android:pivotX="54" android:pivotY="54">
+        <path
+            android:name="ringPath"
+            android:fillColor="#00000000"
+            android:strokeColor="#55A5D8FF"
+            android:strokeWidth="2"
+            android:pathData="M54,26a28,28 0,1 1,0 56a28,28 0,1 1,0 -56z" />
+    </group>
+    <path
+        android:name="chevron"
+        android:fillColor="#00000000"
+        android:strokeColor="#A5D8FF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:trimPathEnd="0"
+        android:pathData="M40,44L50,54L40,64" />
+    <path
+        android:name="cursor"
+        android:fillColor="#FAF9FA"
+        android:fillAlpha="0"
+        android:pathData="M56,61h14a2.5,2.5 0,0 1,0 5h-14a2.5,2.5 0,0 1,0 -5z" />
+</vector>

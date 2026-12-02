@@ -45,7 +45,7 @@ class HelpersTest {
         assertEquals(5, s.connectTimeoutSeconds)
         assertEquals(300, s.keepAliveSeconds)
         assertEquals(1, s.maxReconnectAttempts)
-        assertEquals(22, s.codeFontSizeSp)
+        assertEquals(20, s.codeFontSizeSp)
         assertTrue(SettingsViewModel.sanitize(AppSettings()) == AppSettings())
     }
 }

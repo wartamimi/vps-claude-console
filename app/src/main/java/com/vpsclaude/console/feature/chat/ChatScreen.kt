@@ -1,5 +1,21 @@
 package com.vpsclaude.console.feature.chat
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import com.vpsclaude.console.core.ui.rememberHaptics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +36,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -34,8 +49,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -86,6 +99,17 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { viewModel.messages.collect { snackbar.showSnackbar(context.getString(it.resId, *it.args.toTypedArray())) } }
     val copied = stringResource(R.string.copied)
+    val haptics = rememberHaptics()
+    val readyState = state as? ChatUiState.Ready
+    // Feel when Claude finishes or needs you, even with eyes elsewhere.
+    var wasRunning by remember { mutableStateOf(false) }
+    LaunchedEffect(readyState?.running) {
+        val running = readyState?.running ?: return@LaunchedEffect
+        if (wasRunning && !running) haptics.confirm()
+        wasRunning = running
+    }
+    val pendingId = readyState?.pendingPermission?.id
+    LaunchedEffect(pendingId) { if (pendingId != null) haptics.attention() }
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
 
@@ -133,7 +157,9 @@ fun ChatScreen(
                 } else {
                     MessageList(
                         s, Modifier.weight(1f), viewModel,
-                        onCopied = { scope.launch { snackbar.showSnackbar(copied) } },
+                        onCopied = { haptics.attention(); scope.launch { snackbar.showSnackbar(copied) } },
+                        onApprove = { haptics.confirm(); viewModel.approve(it) },
+                        onReject = { haptics.reject(); viewModel.reject(it) },
                     )
                     Composer(
                         text = input,
@@ -141,8 +167,8 @@ fun ChatScreen(
                         canSend = s.canSend,
                         running = s.running,
                         blockedByPermission = s.pendingPermission != null,
-                        onSend = viewModel::send,
-                        onStop = viewModel::cancel,
+                        onSend = { haptics.confirm(); viewModel.send() },
+                        onStop = { haptics.reject(); viewModel.cancel() },
                     )
                 }
             }
@@ -163,7 +189,14 @@ fun ChatScreen(
 }
 
 @Composable
-private fun MessageList(s: ChatUiState.Ready, modifier: Modifier, viewModel: ChatViewModel, onCopied: () -> Unit) {
+private fun MessageList(
+    s: ChatUiState.Ready,
+    modifier: Modifier,
+    viewModel: ChatViewModel,
+    onCopied: () -> Unit,
+    onApprove: (com.vpsclaude.console.domain.model.ChatMessage) -> Unit,
+    onReject: (com.vpsclaude.console.domain.model.ChatMessage) -> Unit,
+) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val atBottom by remember {
@@ -191,10 +224,12 @@ private fun MessageList(s: ChatUiState.Ready, modifier: Modifier, viewModel: Cha
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             items(s.messages, key = { it.id }, contentType = { it.role }) { m ->
-                ChatMessageItem(m, s.settings.showToolDetails, viewModel::approve, viewModel::reject, viewModel::retry, onCopied)
+                Box(Modifier.animateItem(fadeInSpec = tween(220), placementSpec = spring(stiffness = Spring.StiffnessMediumLow), fadeOutSpec = tween(150))) {
+                    ChatMessageItem(m, s.settings.showToolDetails, onApprove, onReject, viewModel::retry, onCopied)
+                }
             }
             if (s.running && s.messages.lastOrNull()?.status != com.vpsclaude.console.domain.model.MessageStatus.STREAMING) {
-                item(key = "working") { TypingIndicator(Modifier.padding(horizontal = Spacing.screenGutter)) }
+                item(key = "working") { TypingIndicator(Modifier.animateItem().padding(horizontal = Spacing.screenGutter)) }
             }
         }
         if (!atBottom) {
@@ -239,36 +274,49 @@ private fun Composer(
     onSend: () -> Unit,
     onStop: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().background(Vcc.colors.background).navigationBarsPadding().padding(Spacing.xs)) {
-        if (blockedByPermission) {
-            Text(stringResource(R.string.chat_answer_permission_first), style = Vcc.type.metadata, color = Vcc.colors.warning,
-                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 2.dp))
+    val c = Vcc.colors
+    Column(Modifier.fillMaxWidth().background(c.background).navigationBarsPadding().padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
+        AnimatedVisibility(blockedByPermission) {
+            Text(stringResource(R.string.chat_answer_permission_first), style = Vcc.type.metadata, color = c.warning,
+                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 4.dp))
         }
-        Row(verticalAlignment = Alignment.Bottom) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = onText,
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp, max = 200.dp),
-                placeholder = { Text(stringResource(R.string.chat_input_hint), color = Vcc.colors.textMuted) },
-                textStyle = Vcc.type.body,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                shape = Shapes.input,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Vcc.colors.accent, unfocusedBorderColor = Vcc.colors.border,
-                    focusedContainerColor = Vcc.colors.surface, unfocusedContainerColor = Vcc.colors.surface,
-                ),
-            )
+        Row(
+            Modifier.fillMaxWidth().clip(Shapes.input).background(c.surfaceRaised).border(1.dp, c.border, Shapes.input)
+                .padding(start = Spacing.md, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Box(Modifier.weight(1f).heightIn(min = 44.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+                if (text.isEmpty()) Text(stringResource(R.string.chat_input_hint), style = Vcc.type.body, color = c.textMuted)
+                BasicTextField(
+                    value = text,
+                    onValueChange = onText,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp),
+                    textStyle = Vcc.type.body.copy(color = c.textPrimary),
+                    cursorBrush = SolidColor(c.accent),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+            }
             Spacer(Modifier.size(Spacing.xs))
-            if (running) {
-                FilledIconButton(
-                    onClick = onStop, modifier = Modifier.size(52.dp), shape = CircleShape,
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Vcc.colors.danger, contentColor = Vcc.colors.background),
-                ) { Icon(Icons.Filled.Stop, stringResource(R.string.action_stop)) }
-            } else {
-                FilledIconButton(
-                    onClick = onSend, enabled = canSend && text.isNotBlank(), modifier = Modifier.size(52.dp), shape = CircleShape,
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Vcc.colors.buttonPrimary, contentColor = Vcc.colors.buttonText),
-                ) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_send)) }
+            AnimatedContent(
+                targetState = running,
+                transitionSpec = { (scaleIn(initialScale = 0.6f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) },
+                label = "sendStop",
+            ) { isRunning ->
+                if (isRunning) {
+                    FilledIconButton(
+                        onClick = onStop, modifier = Modifier.size(44.dp), shape = CircleShape,
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = c.danger, contentColor = c.background),
+                    ) { Icon(Icons.Filled.Stop, stringResource(R.string.action_stop)) }
+                } else {
+                    val enabled = canSend && text.isNotBlank()
+                    FilledIconButton(
+                        onClick = onSend, enabled = enabled, modifier = Modifier.size(44.dp), shape = CircleShape,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = c.accent, contentColor = c.background,
+                            disabledContainerColor = c.border, disabledContentColor = c.textMuted,
+                        ),
+                    ) { Icon(Icons.Filled.ArrowUpward, stringResource(R.string.action_send)) }
+                }
             }
         }
     }

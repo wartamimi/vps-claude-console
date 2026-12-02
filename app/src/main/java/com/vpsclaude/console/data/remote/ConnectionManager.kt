@@ -190,6 +190,15 @@ class ConnectionManager @Inject constructor(
         return ClaudeRunner(conn, TmuxManager(conn, tmuxPath), claude, caps.homeDirectory, tmuxPath)
     }
 
+    /** Read-only access to the chat files on the server; does not need Claude Code to be installed. */
+    suspend fun sessionArchive(serverId: Long): com.vpsclaude.console.remote.claude.SessionArchive {
+        val conn = connection(serverId)
+        val caps = capabilities(serverId)
+        val tmuxPath = caps.tmux.path ?: "tmux"
+        val runner = ClaudeRunner(conn, TmuxManager(conn, tmuxPath), caps.claude.path ?: "claude", caps.homeDirectory, tmuxPath)
+        return com.vpsclaude.console.remote.claude.SessionArchive(conn, runner, caps.homeDirectory)
+    }
+
     override suspend fun list(serverId: Long): List<TmuxSession> = tmux(serverId).list()
     override suspend fun exists(serverId: Long, name: String): Boolean = tmux(serverId).exists(name)
     override suspend fun kill(serverId: Long, name: String) = tmux(serverId).kill(name)

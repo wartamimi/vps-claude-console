@@ -87,6 +87,9 @@ interface ConversationDao {
     @Query("SELECT * FROM conversations WHERE serverId = :serverId AND tmuxSession = :session ORDER BY updatedAt DESC LIMIT 1")
     suspend fun findBySession(serverId: Long, session: String): ConversationEntity?
 
+    @Query("SELECT COUNT(*) FROM conversations WHERE serverId = :serverId")
+    suspend fun countForServer(serverId: Long): Int
+
     @Query("SELECT * FROM conversations WHERE activeTurnId IS NOT NULL")
     suspend fun withActiveTurn(): List<ConversationEntity>
 
