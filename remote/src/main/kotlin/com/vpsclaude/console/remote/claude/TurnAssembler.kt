@@ -114,7 +114,14 @@ class TurnAssembler(
                     }
                 }
                 val hasAssistantText = messages.values.any { it.role == MessageRole.ASSISTANT && it.content.isNotBlank() }
-                if (event.isError) {
+                val errorText = event.resultText?.trim().orEmpty()
+                val sameAsReply = if (event.isError && errorText.isNotEmpty()) {
+                    messages.entries.lastOrNull { it.value.role == MessageRole.ASSISTANT && it.value.content.trim() == errorText }
+                } else null
+                if (sameAsReply != null) {
+                    // Claude printed the error as its reply too (e.g. "Not logged in"); show it once, as an error.
+                    put(sameAsReply.key, sameAsReply.value.copy(role = MessageRole.ERROR, status = MessageStatus.ERROR))
+                } else if (event.isError) {
                     put("result-error", newMessage("result-error", MessageRole.ERROR,
                         event.resultText?.takeIf { it.isNotBlank() } ?: "Claude Code stopped: ${event.subtype ?: "error"}",
                         MessageStatus.ERROR))

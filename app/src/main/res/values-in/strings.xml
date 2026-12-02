@@ -328,4 +328,5 @@
     <string name="restore_hint">Chat disimpan di server, jadi kembali lagi setelah aplikasi dipasang ulang.</string>
     <string name="restore_none">Tidak ada chat baru untuk dipulihkan</string>
     <string name="restore_done">%1$d chat dipulihkan</string>
+    <string name="chat_login_hint">Claude Code di server belum login. Buka terminal (ikon di atas), ketuk “Jalankan claude”, ketik /login lalu ikuti tautannya. Perintah garis miring tidak berjalan dari kotak chat.</string>
 </resources>

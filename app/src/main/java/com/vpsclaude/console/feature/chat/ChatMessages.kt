@@ -222,10 +222,20 @@ private fun ErrorNote(message: ChatMessage) {
     ) {
         Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(18.dp), tint = Vcc.colors.danger)
         Spacer(Modifier.size(Spacing.xs))
-        Text(if (res != null) stringResource(res) else message.content, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize),
-            color = Vcc.colors.textPrimary, maxLines = 12, overflow = TextOverflow.Ellipsis)
+        Column {
+            Text(if (res != null) stringResource(res) else message.content, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize),
+                color = Vcc.colors.textPrimary, maxLines = 12, overflow = TextOverflow.Ellipsis)
+            if (needsLogin(message.content)) {
+                Spacer(Modifier.size(Spacing.xxs))
+                Text(stringResource(R.string.chat_login_hint), style = Vcc.type.metadata, color = Vcc.colors.textSecondary)
+            }
+        }
     }
 }
+
+/** Claude Code reports a missing sign-in this way; slash commands like /login do not work in -p mode. */
+internal fun needsLogin(text: String): Boolean =
+    text.contains("Not logged in", ignoreCase = true) || text.contains("/login") || text.contains("Invalid API key", ignoreCase = true)
 
 private val lenient = Json { ignoreUnknownKeys = true; prettyPrint = true }
 

@@ -29,6 +29,18 @@ class TurnAssemblerTest {
         {"type":"result","subtype":"success","is_error":false,"result":"Found a.txt","session_id":"sess-1"}
     """.trimIndent() + "\n"
 
+    @Test fun `an error that Claude also printed as its reply is shown once`() {
+        val a = assemble("""
+            {"type":"system","subtype":"init","session_id":"sess-1","tools":[]}
+            {"type":"assistant","message":{"id":"m1","content":[{"type":"text","text":"Not logged in · Please run /login"}]}}
+            {"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login","session_id":"sess-1"}
+        """.trimIndent() + "\n")
+        val msgs = a.messages()
+        assertEquals(1, msgs.size)
+        assertEquals(MessageRole.ERROR, msgs[0].role)
+        assertEquals("turn-1:text:m1", msgs[0].id)
+    }
+
     @Test fun `streamed deltas collapse into the authoritative text`() {
         val a = assemble(streamed)
         val msgs = a.messages()

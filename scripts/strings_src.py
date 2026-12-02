@@ -328,4 +328,5 @@ S = [
 ("restore_hint", "Chats are kept on the server, so they come back after reinstalling the app.", "Chat disimpan di server, jadi kembali lagi setelah aplikasi dipasang ulang."),
 ("restore_none", "No new chats to restore", "Tidak ada chat baru untuk dipulihkan"),
 ("restore_done", "Restored %1$d chats", "%1$d chat dipulihkan"),
+("chat_login_hint", "Claude Code on the server is not signed in. Open the terminal (icon at the top), tap \u201cStart claude\u201d, type /login and follow the link. Slash commands do not work from the chat box.", "Claude Code di server belum login. Buka terminal (ikon di atas), ketuk \u201cJalankan claude\u201d, ketik /login lalu ikuti tautannya. Perintah garis miring tidak berjalan dari kotak chat."),
 ]
