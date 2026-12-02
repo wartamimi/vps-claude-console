@@ -9,6 +9,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -423,4 +425,36 @@ fun Tag(text: String, modifier: Modifier = Modifier, color: Color = Vcc.colors.t
             .padding(horizontal = 8.dp, vertical = 2.dp)
             .semantics { contentDescription = text },
     )
+}
+
+/** A row of mutually exclusive options (provider, permission mode, ...). Scrolls sideways when they do not fit. */
+@Composable
+fun <T> ChoiceChips(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            val bg by androidx.compose.animation.animateColorAsState(if (on) Vcc.colors.accent.copy(alpha = 0.16f) else Color.Transparent, label = "chipBg")
+            Text(
+                label,
+                style = Vcc.type.label.copy(fontSize = Vcc.type.metadata.fontSize),
+                color = if (on) Vcc.colors.accent else Vcc.colors.textSecondary,
+                modifier = Modifier
+                    .clip(Shapes.pill)
+                    .background(bg)
+                    .border(1.dp, if (on) Vcc.colors.accent.copy(alpha = 0.6f) else Vcc.colors.border, Shapes.pill)
+                    .clickable(role = Role.RadioButton) { if (!on) { haptics.tick(); onSelect(value) } }
+                    .heightIn(min = 40.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+        }
+    }
 }

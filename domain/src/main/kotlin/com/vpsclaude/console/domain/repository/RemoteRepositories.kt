@@ -91,3 +91,20 @@ interface ClaudeChatRepository {
     /** Conversation ids with a turn currently being followed. */
     fun activeTurns(): Flow<Set<String>>
 }
+
+/** Claude Code set-up on a server: provider, sign-in, install and update. Nothing here runs without a user tap. */
+interface ClaudeSetupRepository {
+    suspend fun providerConfig(serverId: Long): com.vpsclaude.console.domain.model.ClaudeProviderConfig
+
+    /** [key] null keeps the key already on the server. */
+    suspend fun saveProvider(serverId: Long, provider: com.vpsclaude.console.domain.model.ClaudeProvider, baseUrl: String?, model: String?, key: String?)
+
+    /** Returns (success, last lines of output). */
+    suspend fun install(serverId: Long): Pair<Boolean, String>
+    suspend fun update(serverId: Long): Pair<Boolean, String>
+
+    fun loginState(serverId: Long): kotlinx.coroutines.flow.StateFlow<com.vpsclaude.console.domain.model.ClaudeLoginState>
+    suspend fun startLogin(serverId: Long)
+    suspend fun submitLoginCode(serverId: Long, code: String)
+    suspend fun cancelLogin(serverId: Long)
+}

@@ -12,6 +12,7 @@ import kotlinx.serialization.Serializable
 // Full-screen pages.
 @Serializable data class ServerEditRoute(val serverId: Long = 0)
 @Serializable data class ServerDetailRoute(val serverId: Long)
+@Serializable data class ClaudeSetupRoute(val serverId: Long)
 @Serializable data class NewSessionRoute(val serverId: Long)
 @Serializable data class ChatRoute(val conversationId: String)
 @Serializable data class FilePreviewRoute(val serverId: Long, val path: String)

@@ -68,6 +68,7 @@ fun ServerDetailScreen(
     onOpenSessions: (Long) -> Unit,
     onOpenFiles: (Long) -> Unit,
     onManageHostKeys: () -> Unit,
+    onManageClaude: (Long) -> Unit = {},
     viewModel: ServerDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -166,9 +167,11 @@ fun ServerDetailScreen(
                                     ok = caps.claude.installed, title = "Claude Code",
                                     detail = caps.claude.version ?: stringResource(R.string.requirement_missing),
                                 )
+                                PillButton(stringResource(R.string.action_manage_claude), { onManageClaude(viewModel.serverId) },
+                                    Modifier.padding(start = 30.dp, top = Spacing.xxs, bottom = Spacing.xs),
+                                    style = if (caps.claude.installed) PillStyle.Secondary else PillStyle.Primary)
                                 if (!caps.claude.installed) {
                                     Text(stringResource(R.string.claude_install_hint), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(start = 30.dp))
-                                    CodeLine("curl -fsSL https://claude.ai/install.sh | bash")
                                 } else if (!caps.claude.supportsStreamJson) {
                                     Text(stringResource(R.string.claude_outdated_hint), style = Vcc.type.metadata, color = Vcc.colors.warning, modifier = Modifier.padding(start = 30.dp))
                                 }

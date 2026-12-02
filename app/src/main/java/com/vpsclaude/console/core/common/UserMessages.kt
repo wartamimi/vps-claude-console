@@ -33,6 +33,13 @@ object UserMessages {
         is RemoteFsException -> R.string.error_file_operation
         is MissingCredentialsException -> R.string.error_missing_credentials
         is ClaudeNotInstalledException -> R.string.error_claude_missing
+        is com.vpsclaude.console.remote.claude.ClaudeSetupException -> when (t.kind) {
+            com.vpsclaude.console.remote.claude.ClaudeSetupException.Kind.INVALID_URL -> R.string.provider_error_url
+            com.vpsclaude.console.remote.claude.ClaudeSetupException.Kind.MISSING_KEY -> R.string.provider_error_key
+            com.vpsclaude.console.remote.claude.ClaudeSetupException.Kind.INVALID_VALUE -> R.string.provider_error_value
+            com.vpsclaude.console.remote.claude.ClaudeSetupException.Kind.UNREADABLE_SETTINGS -> R.string.provider_error_unreadable
+            com.vpsclaude.console.remote.claude.ClaudeSetupException.Kind.WRITE_FAILED -> R.string.provider_error_write
+        }
         else -> R.string.error_generic
     }
 

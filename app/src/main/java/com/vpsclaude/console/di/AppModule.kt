@@ -67,4 +67,5 @@ abstract class BindingsModule {
     @Binds abstract fun remoteFileRepository(impl: ConnectionManager): RemoteFileRepository
     @Binds abstract fun terminalRepository(impl: ConnectionManager): TerminalRepository
     @Binds abstract fun claudeChatRepository(impl: ChatEngine): ClaudeChatRepository
+    @Binds abstract fun claudeSetupRepository(impl: com.vpsclaude.console.data.remote.ClaudeSetupService): com.vpsclaude.console.domain.repository.ClaudeSetupRepository
 }

@@ -289,7 +289,11 @@ private fun VccNavHost(nav: NavHostController) {
                 onOpenSessions = { nav.switchTab(SessionsRoute(it)) },
                 onOpenFiles = { nav.switchTab(FilesRoute(it)) },
                 onManageHostKeys = { nav.navigate(KnownHostsRoute) },
+                onManageClaude = { nav.navigate(ClaudeSetupRoute(it)) },
             )
+        }
+        composable<ClaudeSetupRoute> {
+            com.vpsclaude.console.feature.servers.ClaudeSetupScreen(onBack = nav::popBackStack)
         }
         composable<NewSessionRoute> {
             NewSessionScreen(
