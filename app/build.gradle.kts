@@ -147,6 +147,11 @@ tasks.withType<Test>().configureEach {
         filter { includeTestsMatching("*ScreenshotTest*") }
         systemProperty("vcc.screenshotDir", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
         maxHeapSize = "3g"
+        testLogging {
+            events("failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            showStackTraces = true
+        }
     } else {
         exclude("**/ScreenshotTest*")
     }

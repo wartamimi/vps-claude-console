@@ -3,10 +3,9 @@ package com.vpsclaude.console.screenshots
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.SavedStateHandle
 import com.vpsclaude.console.core.designsystem.VccTheme
 import com.vpsclaude.console.domain.model.AppSettings
@@ -69,7 +68,7 @@ class ScreenshotTest(private val mode: ThemeMode) {
         fun modes() = listOf(arrayOf<Any>(ThemeMode.DARK), arrayOf<Any>(ThemeMode.LIGHT))
     }
 
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val outDir = File(System.getProperty("vcc.screenshotDir") ?: "build/screenshots").apply { mkdirs() }
 
@@ -78,7 +77,13 @@ class ScreenshotTest(private val mode: ThemeMode) {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        // Draw the window's views into a software canvas; PixelCopy-based capture is not available here.
+        var captured: Bitmap? = null
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            captured = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+        }
+        val bitmap = checkNotNull(captured)
         File(outDir, "${name}_${mode.name.lowercase()}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
