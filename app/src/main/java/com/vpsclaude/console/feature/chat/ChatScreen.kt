@@ -472,11 +472,20 @@ private fun MessageList(
         }
     }
     val lastContentLength = s.messages.lastOrNull()?.content?.length ?: 0
-    // Follow new output only when the user is already at the bottom, so reading history isn't interrupted.
+    // One effect does all automatic scrolling, so there is never more than one scroll waiting for the
+    // list's first layout (two at once crash LazyColumn's AwaitFirstLayoutModifier).
+    // The first time messages exist, jump to the end; after that, follow new output only when the user
+    // is already at the bottom, so reading history isn't interrupted.
+    var openedAtEnd by remember { mutableStateOf(false) }
     LaunchedEffect(s.messages.size, lastContentLength, s.running) {
-        if (s.settings.autoScroll && atBottom && s.messages.isNotEmpty()) listState.animateScrollToItem(listState.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+        if (s.messages.isEmpty()) return@LaunchedEffect
+        if (!openedAtEnd) {
+            listState.scrollToItem(s.messages.size)
+            openedAtEnd = true
+        } else if (s.settings.autoScroll && atBottom) {
+            listState.animateScrollToItem(listState.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+        }
     }
-    LaunchedEffect(Unit) { if (s.messages.isNotEmpty()) listState.scrollToItem(s.messages.size) }
 
     Box(modifier) {
         if (s.messages.isEmpty()) {
