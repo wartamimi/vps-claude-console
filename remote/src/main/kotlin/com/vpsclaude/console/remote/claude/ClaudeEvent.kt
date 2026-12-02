@@ -36,6 +36,8 @@ sealed interface ClaudeEvent {
         val totalCostUsd: Double?,
         val numTurns: Int?,
         val permissionDenials: List<PermissionDenial>,
+        val inputTokens: Long? = null,
+        val outputTokens: Long? = null,
     ) : ClaudeEvent
 
     /** An explicit error object in the stream. */

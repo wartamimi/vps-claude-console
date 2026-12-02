@@ -39,6 +39,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val partial = booleanPreferencesKey("partial_text")
         val notify = booleanPreferencesKey("notify_turns")
         val onboarding = booleanPreferencesKey("onboarding_completed")
+        val prompts = stringPreferencesKey("saved_prompts")
     }
 
     override val settings: Flow<AppSettings> = context.settingsStore.data.map { it.toSettings() }
@@ -60,6 +61,9 @@ class SettingsRepositoryImpl @Inject constructor(
             prefs[Keys.partial] = s.streamPartialText
             prefs[Keys.notify] = s.notifyWhenTurnFinishes
             prefs[Keys.onboarding] = s.onboardingCompleted
+            val prompts = s.savedPrompts
+            if (prompts == null) prefs.remove(Keys.prompts)
+            else prefs[Keys.prompts] = prompts.map { it.trim().replace(SEP, ' ') }.filter { it.isNotEmpty() }.take(20).joinToString(SEP.toString())
         }
     }
 
@@ -80,8 +84,11 @@ class SettingsRepositoryImpl @Inject constructor(
             streamPartialText = this[Keys.partial] ?: d.streamPartialText,
             notifyWhenTurnFinishes = this[Keys.notify] ?: d.notifyWhenTurnFinishes,
             onboardingCompleted = this[Keys.onboarding] ?: d.onboardingCompleted,
+            savedPrompts = this[Keys.prompts]?.split(SEP)?.filter { it.isNotEmpty() },
         )
     }
+
+    private companion object { const val SEP = '\u001F' }
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
         name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default

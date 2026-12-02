@@ -16,7 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountTree
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -65,10 +75,11 @@ import kotlinx.serialization.json.contentOrNull
 fun ChatMessageItem(
     message: ChatMessage,
     showToolDetails: Boolean,
-    onApprove: (ChatMessage) -> Unit,
+    onApprove: (ChatMessage, Boolean) -> Unit,
     onReject: (ChatMessage) -> Unit,
     onRetry: (ChatMessage) -> Unit,
     onCopied: () -> Unit,
+    onFixSignIn: (() -> Unit)? = null,
 ) {
     when (message.role) {
         MessageRole.USER -> UserBubble(message, onRetry, onCopied)
@@ -76,7 +87,7 @@ fun ChatMessageItem(
         MessageRole.TOOL -> ToolCard(message, showToolDetails)
         MessageRole.PERMISSION -> PermissionCard(message, onApprove, onReject)
         MessageRole.SYSTEM -> SystemNote(message)
-        MessageRole.ERROR -> ErrorNote(message)
+        MessageRole.ERROR -> ErrorNote(message, onFixSignIn)
     }
 }
 
@@ -100,9 +111,10 @@ private fun copyOnLongPress(text: String, onCopied: () -> Unit): Modifier {
 private fun UserBubble(message: ChatMessage, onRetry: (ChatMessage) -> Unit, onCopied: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter), horizontalAlignment = Alignment.End) {
         Box(
-            Modifier.widthIn(max = 560.dp).clip(Shapes.bubble).background(Vcc.colors.inverseBackground)
+            Modifier.widthIn(max = 560.dp).clip(Shapes.bubble).background(Vcc.colors.accent.copy(alpha = if (Vcc.colors.isDark) 0.16f else 0.12f))
+                .border(1.dp, Vcc.colors.accent.copy(alpha = 0.28f), Shapes.bubble)
                 .then(copyOnLongPress(message.content, onCopied)).padding(horizontal = 14.dp, vertical = 10.dp),
-        ) { Text(message.content, style = Vcc.type.body, color = Vcc.colors.inverseText) }
+        ) { Text(message.content, style = Vcc.type.body, color = Vcc.colors.textPrimary) }
         when (message.status) {
             MessageStatus.PENDING -> Text(stringResource(R.string.chat_sending), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = 2.dp))
             MessageStatus.ERROR -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,12 +132,25 @@ private fun UserBubble(message: ChatMessage, onRetry: (ChatMessage) -> Unit, onC
 
 @Composable
 private fun AssistantMessage(message: ChatMessage, onCopied: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter).then(copyOnLongPress(message.content, onCopied))) {
-        if (message.content.isNotEmpty()) MarkdownText(message.content)
-        if (message.status == MessageStatus.STREAMING) TypingIndicator(Modifier.padding(top = Spacing.xxs))
-        if (message.status == MessageStatus.CANCELLED) {
-            Text(stringResource(R.string.chat_partial), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter).then(copyOnLongPress(message.content, onCopied))) {
+        ClaudeMark(Modifier.padding(top = 2.dp))
+        Spacer(Modifier.size(Spacing.sm))
+        Column(Modifier.weight(1f)) {
+            if (message.content.isNotEmpty()) MarkdownText(message.content)
+            if (message.status == MessageStatus.STREAMING) TypingIndicator(Modifier.padding(top = Spacing.xxs))
+            if (message.status == MessageStatus.CANCELLED) {
+                Text(stringResource(R.string.chat_partial), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+            }
         }
+    }
+}
+
+/** Small round mark beside Claude's replies, so they read apart from notes and tool cards. */
+@Composable
+fun ClaudeMark(modifier: Modifier = Modifier) {
+    Box(modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Vcc.colors.accent.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center) {
+        Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(14.dp), tint = Vcc.colors.accent)
     }
 }
 
@@ -152,19 +177,42 @@ private fun ToolCard(message: ChatMessage, showDetailsByDefault: Boolean) {
             .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Build, null, Modifier.size(16.dp), tint = if (message.isError) Vcc.colors.danger else Vcc.colors.accent)
+            Icon(toolIcon(message.toolName), null, Modifier.size(16.dp), tint = if (message.isError) Vcc.colors.danger else Vcc.colors.accent)
             Spacer(Modifier.size(Spacing.xs))
             Text(message.toolName ?: stringResource(R.string.chat_tool), style = Vcc.type.label, color = Vcc.colors.textPrimary)
             Spacer(Modifier.size(Spacing.xs))
             Text(summary, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textMuted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (running) CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp, color = Vcc.colors.accent)
+            else if (message.isError) Icon(Icons.Outlined.Close, stringResource(R.string.chat_tool_failed), Modifier.size(16.dp), tint = Vcc.colors.danger)
+            else if (message.toolResult != null) Icon(Icons.Outlined.Check, stringResource(R.string.chat_tool_done), Modifier.size(16.dp), tint = Vcc.colors.success)
             Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(18.dp), tint = Vcc.colors.textMuted)
         }
-        if (expanded) {
-            message.toolInput?.let { CodeBlock(prettyJson(it), "json", Modifier.padding(top = Spacing.xs), collapsedLines = 30) }
-            message.toolResult?.let {
-                Text(stringResource(R.string.chat_tool_result), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = Spacing.xs))
+        val diff = remember(message.toolInput) { fileDiff(message.toolName, message.toolInput) }
+        val todoList = remember(message.toolInput) { todos(message.toolName, message.toolInput) }
+        when {
+            todoList != null -> TodoView(todoList, Modifier.padding(top = Spacing.xs))
+            diff != null && !expanded -> {
+                val plus = diff.count { it.kind == DiffKind.ADDED }
+                val minus = diff.count { it.kind == DiffKind.REMOVED }
+                Row(Modifier.padding(top = 2.dp, start = 24.dp)) {
+                    Text("+$plus", style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.success)
+                    Spacer(Modifier.size(Spacing.xs))
+                    Text("−$minus", style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.danger)
+                }
+            }
+        }
+        if (expanded && todoList == null) {
+            if (diff != null) {
+                DiffView(diff, Modifier.padding(top = Spacing.xs))
+            } else if (message.toolName == "Bash") {
+                CodeBlock(summary, "bash", Modifier.padding(top = Spacing.xs), collapsedLines = 12)
+            } else {
+                message.toolInput?.let { CodeBlock(prettyJson(it), "json", Modifier.padding(top = Spacing.xs), collapsedLines = 30) }
+            }
+            message.toolResult?.takeIf { it.isNotBlank() }?.let {
+                Text(stringResource(if (message.toolName == "Bash") R.string.chat_tool_output else R.string.chat_tool_result),
+                    style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = Spacing.xs))
                 CodeBlock(it, null, Modifier.padding(top = 2.dp), collapsedLines = 30)
             }
         }
@@ -172,7 +220,7 @@ private fun ToolCard(message: ChatMessage, showDetailsByDefault: Boolean) {
 }
 
 @Composable
-private fun PermissionCard(message: ChatMessage, onApprove: (ChatMessage) -> Unit, onReject: (ChatMessage) -> Unit) {
+private fun PermissionCard(message: ChatMessage, onApprove: (ChatMessage, Boolean) -> Unit, onReject: (ChatMessage) -> Unit) {
     val pending = message.status == MessageStatus.PENDING
     val tool = message.toolName ?: stringResource(R.string.chat_tool)
     val detail = remember(message.toolInput) { toolSummary(message.toolName, message.toolInput) }
@@ -186,7 +234,12 @@ private fun PermissionCard(message: ChatMessage, onApprove: (ChatMessage) -> Uni
             Spacer(Modifier.size(Spacing.xs))
             Text(stringResource(R.string.permission_title, tool), style = Vcc.type.cardTitle)
         }
-        if (detail.isNotEmpty()) {
+        val diff = remember(message.toolInput) { fileDiff(message.toolName, message.toolInput) }
+        if (diff != null) {
+            if (detail.isNotEmpty()) Text(detail, style = Vcc.type.code.copy(fontSize = Vcc.type.metadata.fontSize), color = Vcc.colors.textSecondary,
+                modifier = Modifier.padding(top = Spacing.xs))
+            DiffView(diff, Modifier.padding(top = Spacing.xs), maxLines = 24)
+        } else if (detail.isNotEmpty()) {
             CodeBlock(detail, if (message.toolName == "Bash") "bash" else null, Modifier.padding(top = Spacing.xs), collapsedLines = 20)
         }
         when (message.status) {
@@ -194,8 +247,12 @@ private fun PermissionCard(message: ChatMessage, onApprove: (ChatMessage) -> Uni
                 Text(stringResource(R.string.permission_body), style = Vcc.type.metadata, color = Vcc.colors.textSecondary, modifier = Modifier.padding(top = Spacing.xs))
                 Row(Modifier.padding(top = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     PillButton(stringResource(R.string.action_reject), { onReject(message) }, Modifier.weight(1f), style = PillStyle.Secondary)
-                    PillButton(stringResource(R.string.action_approve), { onApprove(message) }, Modifier.weight(1f))
+                    PillButton(stringResource(R.string.action_approve_once), { onApprove(message, false) }, Modifier.weight(1f))
                 }
+                PillButton(stringResource(R.string.action_approve_for_chat), { onApprove(message, true) },
+                    Modifier.fillMaxWidth().padding(top = Spacing.xs), style = PillStyle.Secondary)
+                Text(stringResource(R.string.permission_for_chat_hint), style = Vcc.type.metadata, color = Vcc.colors.textMuted,
+                    modifier = Modifier.padding(top = Spacing.xxs))
             }
             MessageStatus.COMPLETE -> Text(stringResource(R.string.permission_approved), style = Vcc.type.metadata, color = Vcc.colors.success, modifier = Modifier.padding(top = Spacing.xs))
             else -> Text(stringResource(R.string.permission_rejected), style = Vcc.type.metadata, color = Vcc.colors.textMuted, modifier = Modifier.padding(top = Spacing.xs))
@@ -205,6 +262,11 @@ private fun PermissionCard(message: ChatMessage, onApprove: (ChatMessage) -> Uni
 
 @Composable
 private fun SystemNote(message: ChatMessage) {
+    if (message.content.startsWith(com.vpsclaude.console.remote.claude.TurnAssembler.STATS_PREFIX)) {
+        val stats = remember(message.content) { com.vpsclaude.console.remote.claude.TurnAssembler.parseStats(message.content) }
+        StatsFooter(stats, Modifier.padding(start = 36.dp))
+        return
+    }
     val res = ChatViewModel.systemText(message.content)
     Text(
         if (res != null) stringResource(res) else message.content,
@@ -214,7 +276,7 @@ private fun SystemNote(message: ChatMessage) {
 }
 
 @Composable
-private fun ErrorNote(message: ChatMessage) {
+private fun ErrorNote(message: ChatMessage, onFixSignIn: (() -> Unit)?) {
     val res = ChatViewModel.systemText(message.content)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.screenGutter).clip(Shapes.small)
@@ -228,9 +290,25 @@ private fun ErrorNote(message: ChatMessage) {
             if (needsLogin(message.content)) {
                 Spacer(Modifier.size(Spacing.xxs))
                 Text(stringResource(R.string.chat_login_hint), style = Vcc.type.metadata, color = Vcc.colors.textSecondary)
+                if (onFixSignIn != null) {
+                    TextButton(onClick = onFixSignIn, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                        Text(stringResource(R.string.action_manage_claude), color = Vcc.colors.accent)
+                    }
+                }
             }
         }
     }
+}
+
+fun toolIcon(tool: String?) = when (tool) {
+    "Bash" -> Icons.Outlined.Terminal
+    "Edit", "MultiEdit", "Write", "NotebookEdit" -> Icons.Outlined.EditNote
+    "Read" -> Icons.Outlined.Description
+    "Glob", "Grep" -> Icons.Outlined.Search
+    "WebFetch", "WebSearch" -> Icons.Outlined.Language
+    "TodoWrite" -> Icons.Outlined.Checklist
+    "Task", "Agent" -> Icons.Outlined.AccountTree
+    else -> Icons.Outlined.Build
 }
 
 /** Claude Code reports a missing sign-in this way; slash commands like /login do not work in -p mode. */

@@ -45,7 +45,9 @@ object AppModule {
 
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): VccDatabase =
-        Room.databaseBuilder(context, VccDatabase::class.java, "vcc.db").build()
+        Room.databaseBuilder(context, VccDatabase::class.java, "vcc.db")
+            .addMigrations(com.vpsclaude.console.core.database.MIGRATION_1_2)
+            .build()
 
     @Provides fun serverDao(db: VccDatabase): ServerDao = db.serverDao()
     @Provides fun knownHostDao(db: VccDatabase): KnownHostDao = db.knownHostDao()

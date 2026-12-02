@@ -113,6 +113,10 @@ class TurnAssembler(
                         messages["tool:$id"]?.let { put("tool:$id", it.copy(status = MessageStatus.CANCELLED)) }
                     }
                 }
+                // Small footer with what the turn cost; the chat shows it as text, not as a bubble.
+                if (event.durationMs != null || event.totalCostUsd != null || event.outputTokens != null) {
+                    put("stats", newMessage("stats", MessageRole.SYSTEM, statsMarker(event), MessageStatus.COMPLETE))
+                }
                 val hasAssistantText = messages.values.any { it.role == MessageRole.ASSISTANT && it.content.isNotBlank() }
                 val errorText = event.resultText?.trim().orEmpty()
                 val sameAsReply = if (event.isError && errorText.isNotEmpty()) {
@@ -185,6 +189,20 @@ class TurnAssembler(
 
     companion object {
         const val MAX_TOOL_RESULT_CHARS = 64_000
+
+        const val STATS_PREFIX = "@stats "
+
+        /** `@stats duration_ms=1200 cost_usd=0.0123 turns=3 input=100 output=50`; missing values are left out. */
+        fun statsMarker(r: ClaudeEvent.Result): String = STATS_PREFIX + listOfNotNull(
+            r.durationMs?.let { "duration_ms=$it" },
+            r.totalCostUsd?.let { "cost_usd=$it" },
+            r.numTurns?.let { "turns=$it" },
+            r.inputTokens?.let { "input=$it" },
+            r.outputTokens?.let { "output=$it" },
+        ).joinToString(" ")
+
+        fun parseStats(text: String): Map<String, String> =
+            text.removePrefix(STATS_PREFIX).split(' ').mapNotNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
 
         fun describeDenial(d: PermissionDenial): String = "Claude wants to use ${d.toolName}"
     }

@@ -109,7 +109,25 @@ class FakeChatRepository(private val conversations: FakeConversationRepository) 
     override suspend fun send(conversationId: String, prompt: String) { sendFailure?.let { throw it }; sent += conversationId to prompt }
     override suspend fun resume(conversationId: String) = Unit
     override suspend fun cancel(conversationId: String) { cancelled++ }
-    override suspend fun approve(permissionMessageId: String) { approved += permissionMessageId }
+    val approvedForChat = mutableListOf<String>()
+    override suspend fun approve(permissionMessageId: String, forWholeChat: Boolean) {
+        approved += permissionMessageId
+        if (forWholeChat) approvedForChat += permissionMessageId
+    }
+    override suspend fun updateChatSettings(conversationId: String, model: String?, permissionMode: com.vpsclaude.console.domain.model.PermissionMode) {
+        conversations.getConversation(conversationId)?.let { conversations.upsertConversation(it.copy(model = model, permissionMode = permissionMode)) }
+    }
+    override suspend fun clearAllowedTools(conversationId: String) {
+        conversations.getConversation(conversationId)?.let { conversations.upsertConversation(it.copy(allowedTools = emptyList())) }
+    }
+    var newChatCount = 0
+    override suspend fun newChatLike(conversationId: String): Conversation {
+        val c = conversation("new-${++newChatCount}")
+        conversations.upsertConversation(c)
+        return c
+    }
+    var git: com.vpsclaude.console.domain.model.GitInfo? = null
+    override suspend fun gitInfo(conversationId: String) = git
     override suspend fun reject(permissionMessageId: String) { rejected += permissionMessageId }
     var restoreResult = 0
     val restored = mutableListOf<Long>()
@@ -125,3 +143,15 @@ fun server(id: Long, name: String = "srv$id") = ServerProfile(
 fun conversation(id: String, serverId: Long = 1, title: String = "Chat $id", tmux: String = "vcc-$id", updatedAt: Long = 1) = Conversation(
     id = id, serverId = serverId, title = title, projectPath = "/home/ubuntu/app", tmuxSession = tmux, createdAt = 1, updatedAt = updatedAt,
 )
+
+class FakeRemoteFileRepository : com.vpsclaude.console.domain.repository.RemoteFileRepository {
+    val uploaded = mutableListOf<String>()
+    override suspend fun home(serverId: Long) = "/home/ubuntu"
+    override suspend fun list(serverId: Long, path: String, showHidden: Boolean) = emptyList<com.vpsclaude.console.domain.model.RemoteFile>()
+    override suspend fun preview(serverId: Long, path: String): com.vpsclaude.console.domain.model.FilePreview = error("not used")
+    override suspend fun upload(serverId: Long, input: java.io.InputStream, remotePath: String, onProgress: (Long) -> Unit) { uploaded += remotePath }
+    override suspend fun download(serverId: Long, remotePath: String, output: java.io.OutputStream, onProgress: (Long, Long) -> Unit): Long = 0
+    override suspend fun mkdir(serverId: Long, path: String) = Unit
+    override suspend fun rename(serverId: Long, from: String, to: String) = Unit
+    override suspend fun delete(serverId: Long, path: String, recursive: Boolean) = Unit
+}

@@ -20,4 +20,6 @@ data class AppSettings(
     val notifyWhenTurnFinishes: Boolean = true,
     /** Set once the first-launch introduction has been finished or skipped. */
     val onboardingCompleted: Boolean = false,
+    /** Quick prompts shown above the chat input. Null means "use the built-in, translated defaults". */
+    val savedPrompts: List<String>? = null,
 )

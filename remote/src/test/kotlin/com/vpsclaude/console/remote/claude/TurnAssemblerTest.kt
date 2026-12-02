@@ -41,6 +41,19 @@ class TurnAssemblerTest {
         assertEquals("turn-1:text:m1", msgs[0].id)
     }
 
+    @Test fun `cost, time and tokens are kept as a stats footer`() {
+        val a = assemble("""
+            {"type":"assistant","message":{"id":"m1","content":[{"type":"text","text":"ok"}]}}
+            {"type":"result","subtype":"success","is_error":false,"result":"ok","duration_ms":4200,"total_cost_usd":0.0123,"num_turns":2,"usage":{"input_tokens":10,"cache_read_input_tokens":90,"output_tokens":42}}
+        """.trimIndent() + "\n")
+        val stats = a.messages().single { it.content.startsWith(TurnAssembler.STATS_PREFIX) }
+        val m = TurnAssembler.parseStats(stats.content)
+        assertEquals("4200", m["duration_ms"])
+        assertEquals("0.0123", m["cost_usd"])
+        assertEquals("100", m["input"])
+        assertEquals("42", m["output"])
+    }
+
     @Test fun `streamed deltas collapse into the authoritative text`() {
         val a = assemble(streamed)
         val msgs = a.messages()

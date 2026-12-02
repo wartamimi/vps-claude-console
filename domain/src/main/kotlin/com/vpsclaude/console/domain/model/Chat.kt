@@ -15,7 +15,18 @@ data class Conversation(
     val activeTurnId: String? = null,
     val activeTurnOffset: Long = 0,
     val mode: ChatMode = ChatMode.STRUCTURED,
+    /** Model for this chat; null uses the server's default. */
+    val model: String? = null,
+    val permissionMode: PermissionMode = PermissionMode.DEFAULT,
+    /** Tool rules the user allowed for the rest of this chat ("Allow for this chat"). */
+    val allowedTools: List<String> = emptyList(),
 )
+
+/** Claude Code permission modes the user can pick. Skipping permissions entirely is deliberately not offered. */
+enum class PermissionMode { DEFAULT, PLAN, ACCEPT_EDITS }
+
+/** Git state of a chat's project folder, shown in the chat header. */
+data class GitInfo(val branch: String, val changedFiles: Int)
 
 enum class ChatMode { STRUCTURED, TERMINAL }
 

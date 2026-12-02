@@ -78,8 +78,11 @@ interface ClaudeChatRepository {
     suspend fun resume(conversationId: String)
     suspend fun cancel(conversationId: String)
 
-    /** The user tapped Approve on a permission card: resume with exactly that tool allowed. */
-    suspend fun approve(permissionMessageId: String)
+    /**
+     * The user tapped Approve on a permission card: resume with exactly that tool allowed.
+     * [forWholeChat] also keeps that exact rule allowed for later turns of this chat.
+     */
+    suspend fun approve(permissionMessageId: String, forWholeChat: Boolean = false)
     suspend fun reject(permissionMessageId: String)
 
     /**
@@ -87,6 +90,18 @@ interface ClaudeChatRepository {
      * Chats already on the phone are left alone. Returns how many chats were added.
      */
     suspend fun restoreFromServer(serverId: Long): Int
+
+    /** Model and permission mode for the next turns of this chat. */
+    suspend fun updateChatSettings(conversationId: String, model: String?, permissionMode: com.vpsclaude.console.domain.model.PermissionMode)
+
+    /** Forgets the rules the user allowed for the whole chat. */
+    suspend fun clearAllowedTools(conversationId: String)
+
+    /** A fresh chat (new Claude session) in the same server and folder. */
+    suspend fun newChatLike(conversationId: String): Conversation
+
+    /** Branch and number of changed files, or null when the folder is not a git repository. */
+    suspend fun gitInfo(conversationId: String): com.vpsclaude.console.domain.model.GitInfo?
 
     /** Conversation ids with a turn currently being followed. */
     fun activeTurns(): Flow<Set<String>>

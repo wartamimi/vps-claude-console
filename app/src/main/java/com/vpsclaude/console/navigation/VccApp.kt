@@ -301,7 +301,14 @@ private fun VccNavHost(nav: NavHostController) {
                 onStarted = { id -> nav.navigate(ChatRoute(id)) { popUpTo<NewSessionRoute> { inclusive = true } } },
             )
         }
-        composable<ChatRoute> { ChatScreen(onBack = nav::popBackStack, onManageHostKeys = { nav.navigate(KnownHostsRoute) }) }
+        composable<ChatRoute> {
+            ChatScreen(
+                onBack = nav::popBackStack,
+                onManageHostKeys = { nav.navigate(KnownHostsRoute) },
+                onManageClaude = { nav.navigate(ClaudeSetupRoute(it)) },
+                onOpenChat = { id -> nav.navigate(ChatRoute(id)) { popUpTo<ChatRoute> { inclusive = true } } },
+            )
+        }
         composable<FilePreviewRoute> { FilePreviewScreen(onBack = nav::popBackStack) }
         composable<KnownHostsRoute> { KnownHostsScreen(onBack = nav::popBackStack) }
         composable<AboutRoute> { AboutScreen(onBack = nav::popBackStack) }
