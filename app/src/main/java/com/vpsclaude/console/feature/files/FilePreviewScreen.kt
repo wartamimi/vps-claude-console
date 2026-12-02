@@ -75,15 +75,16 @@ fun FilePreviewScreen(onBack: () -> Unit, viewModel: FilePreviewViewModel = hilt
             is PreviewState.Failed -> ErrorState(s.message.text(), Modifier.padding(padding), onRetry = { viewModel.load() })
             is PreviewState.Loaded -> {
                 val p = s.preview
-                if (p.isBinary || p.text == null) {
+                val text = p.text
+                if (p.isBinary || text == null) {
                     EmptyState(Icons.Outlined.Description, stringResource(R.string.preview_binary_title),
                         stringResource(R.string.preview_binary_body, Formatting.bytes(p.totalSize)), Modifier.padding(padding))
                 } else {
                     Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.screenGutter)) {
                         if (p.truncated) Text(stringResource(R.string.preview_truncated, Formatting.bytes(p.totalSize)), style = Vcc.type.metadata, color = Vcc.colors.warning)
                         val ext = name.substringAfterLast('.', "").lowercase()
-                        if (ext == "md" || ext == "markdown") MarkdownText(p.text)
-                        else CodeBlock(p.text, ext.ifEmpty { null }, collapsedLines = Int.MAX_VALUE)
+                        if (ext == "md" || ext == "markdown") MarkdownText(text)
+                        else CodeBlock(text, ext.ifEmpty { null }, collapsedLines = Int.MAX_VALUE)
                     }
                 }
             }
