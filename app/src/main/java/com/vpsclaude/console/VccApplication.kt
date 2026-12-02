@@ -29,6 +29,7 @@ class VccApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        com.vpsclaude.console.core.common.CrashLog.install(this)
         // Replace Android's trimmed "BC" provider with full BouncyCastle before any SSH work.
         appScope.launch { CryptoProviders.ensureInstalled() }
 
